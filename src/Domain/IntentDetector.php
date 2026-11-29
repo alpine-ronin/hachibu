@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Domain;
 final readonly class IntentDetector
 {
     private const SUFFIXES = 's|es|ed|d|ing|ion|ions|er|ers|y|ies|e|ée|és|ées|ent|ons';
+    private const START_ANCHOR = '^';
     private const INTERROGATIVES = ['why', 'how', 'what', 'where', 'when', 'which', 'pourquoi', 'comment', 'quoi', 'où', 'quand', 'quel', 'quelle'];
 
     public function __construct(private Policy $policy)
@@ -39,9 +40,11 @@ final readonly class IntentDetector
                     continue;
                 }
 
-                if ($best === null || $this->isBetterMatch($keyword, $intent, (string) $bestKeyword, $best)) {
+                $word = $this->withoutAnchor($keyword);
+
+                if ($best === null || $this->isBetterMatch($word, $intent, (string) $bestKeyword, $best)) {
                     $best = $intent;
-                    $bestKeyword = $keyword;
+                    $bestKeyword = $word;
                 }
             }
         }
@@ -63,9 +66,20 @@ final readonly class IntentDetector
 
     private function contains(string $text, string $keyword): bool
     {
-        $pattern = sprintf('/(?<![\p{L}\p{N}_])%s(?:%s)?(?![\p{L}\p{N}_])/u', preg_quote($keyword, '/'), self::SUFFIXES);
+        $word = $this->withoutAnchor($keyword);
+        $start = $word === $keyword ? '(?<![\p{L}\p{N}_])' : '^\s*';
+        $pattern = sprintf('/%s%s(?:%s)?(?![\p{L}\p{N}_])/u', $start, preg_quote($word, '/'), self::SUFFIXES);
 
         return preg_match($pattern, $text) === 1;
+    }
+
+    private function withoutAnchor(string $keyword): string
+    {
+        if (str_starts_with($keyword, self::START_ANCHOR)) {
+            return mb_substr($keyword, 1);
+        }
+
+        return $keyword;
     }
 
     private function startsWithInterrogative(string $text): bool
