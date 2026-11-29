@@ -34,14 +34,17 @@ final readonly class BuildOutcomes
     }
 
     /**
-     * Only the runs whose level the policy chose: shadow runs ran at the baseline and overridden runs at the level
-     * the user forced. Escalations still count from any later run, since escalating is usually an override.
+     * Only the runs whose level the given thresholds chose: shadow runs ran at the baseline, overridden runs at the
+     * level the user forced, and runs scored under other thresholds (or logged before runs recorded them) would move
+     * a threshold again for outcomes it already answered. Escalations still count from any later run, since
+     * escalating is usually an override.
      *
+     * @param list<int> $thresholds
      * @return list<Outcome>
      */
-    public function buildFromAppliedRuns(): array
+    public function buildFromAppliedRuns(array $thresholds): array
     {
-        return $this->buildFrom(static fn (array $run): bool => ($run['mode'] ?? null) === Policy::MODE_APPLY && ($run['override'] ?? null) === false);
+        return $this->buildFrom(static fn (array $run): bool => self::isAppliedUnder($run, $thresholds));
     }
 
     /**
@@ -145,6 +148,17 @@ final readonly class BuildOutcomes
         }
 
         return $outcomes;
+    }
+
+    /**
+     * @param array<string, mixed> $run
+     * @param list<int> $thresholds
+     */
+    private static function isAppliedUnder(array $run, array $thresholds): bool
+    {
+        $isApplied = ($run['mode'] ?? null) === Policy::MODE_APPLY && ($run['override'] ?? null) === false;
+
+        return $isApplied && ($run['thresholds'] ?? null) === $thresholds;
     }
 
     private static function level(string $name): ?Level

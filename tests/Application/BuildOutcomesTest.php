@@ -125,10 +125,27 @@ final class BuildOutcomesTest extends TestCase
             $this->runEntry('r2', 'bugfix', 'E2', tests: 'pass', mode: 'shadow'),
             $this->runEntry('r3', 'bugfix', 'E2', tests: 'pass', override: true),
             $escalation,
-        ])))->buildFromAppliedRuns();
+        ])))->buildFromAppliedRuns([20, 40, 60, 80]);
 
         self::assertCount(1, $outcomes);
         self::assertSame(['E2', 1, 0, 1], [$outcomes[0]->level->name, $outcomes[0]->runs, $outcomes[0]->successes, $outcomes[0]->escalations]);
+    }
+
+    public function testAppliedRunsLeaveOutRunsScoredUnderOtherThresholdsOrNone(): void
+    {
+        $otherThresholds = $this->runEntry('r2', 'bugfix', 'E2', tests: 'pass');
+        $otherThresholds['thresholds'] = [25, 40, 60, 80];
+        $loggedBefore = $this->runEntry('r3', 'bugfix', 'E2', tests: 'pass');
+        unset($loggedBefore['thresholds']);
+
+        $outcomes = (new BuildOutcomes(new InMemoryRunLog([
+            $this->runEntry('r1', 'bugfix', 'E2', tests: 'pass'),
+            $otherThresholds,
+            $loggedBefore,
+        ])))->buildFromAppliedRuns([20, 40, 60, 80]);
+
+        self::assertCount(1, $outcomes);
+        self::assertSame(1, $outcomes[0]->runs);
     }
 
     /**
@@ -164,6 +181,7 @@ final class BuildOutcomesTest extends TestCase
             'override' => $override,
             'intent' => $intent,
             'effective' => $effective,
+            'thresholds' => [20, 40, 60, 80],
             'tests' => $tests,
             'escalates' => null,
         ];

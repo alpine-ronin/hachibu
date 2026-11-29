@@ -88,7 +88,7 @@ final readonly class CalibrateCommand implements Command
     private function print(Calibration $calibration, bool $isApplied, Output $output): void
     {
         if (!$calibration->hasEnoughData()) {
-            $output->writeln(sprintf('Not enough data yet: calibrating needs %d+ apply-mode runs at one level (without --level).', BuildOutcomes::MIN_RUNS));
+            $output->writeln(sprintf('Not enough data yet: calibrating needs %d+ apply-mode runs at one level (without --level), logged under the current thresholds.', BuildOutcomes::MIN_RUNS));
 
             return;
         }

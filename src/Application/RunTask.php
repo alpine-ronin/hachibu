@@ -80,6 +80,7 @@ final readonly class RunTask
             'task_hash' => $recommendation->task->hash(),
             'intent' => $recommendation->intent->value,
             'score' => $recommendation->score,
+            'thresholds' => $this->policy->thresholds,
             'recommended' => $recommendation->level->name,
             'tier' => $recommendation->tier->value,
             'applied' => $plan->applied?->name,
