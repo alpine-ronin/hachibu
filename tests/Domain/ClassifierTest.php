@@ -102,6 +102,29 @@ final class ClassifierTest extends TestCase
         self::assertCount(50, $recommendation->candidates);
     }
 
+    public function testSentenceInitialWordIsNotASymbol(): void
+    {
+        $files = ['src/SalesOrder/Domain/Update/UpdateQuotation.php', 'src/Billing/Invoice.php'];
+        $recommendation = $this->classifier->recommend(new Task('Update libs'), new InMemoryRepo($files));
+
+        self::assertSame([], $recommendation->candidates);
+        self::assertContains('uncertainty', $this->signalNames($recommendation->signals));
+    }
+
+    public function testScopeCountsDirectoriesThreeLevelsDeep(): void
+    {
+        $files = [
+            'src/SalesOrder/EstimateQuotation/EstimateHandler.php',
+            'src/SalesOrder/CustomerOrder/CustomerOrderHandler.php',
+            'tests/SalesOrder/EstimateHandlerTest.php',
+            'tests/SalesOrder/CustomerOrderHandlerTest.php',
+        ];
+        $recommendation = $this->classifier->recommend(new Task('refactor EstimateHandler and CustomerOrderHandler'), new InMemoryRepo($files));
+
+        $scope = array_values(array_filter($recommendation->signals, static fn (Signal $signal): bool => $signal->name === 'scope'))[0];
+        self::assertSame(10, $scope->weight);
+    }
+
     public function testWorksOutsideAGitRepository(): void
     {
         $recommendation = $this->classifier->recommend(new Task('implement CSV export'), new InMemoryRepo(repository: false));
