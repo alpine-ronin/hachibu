@@ -27,7 +27,7 @@ final readonly class CalibrateThresholds
 
     public function propose(): Calibration
     {
-        $outcomes = $this->outcomes->buildFromAppliedRuns();
+        $outcomes = $this->outcomes->buildFromAppliedRuns($this->thresholds);
         $levels = [];
         $candidates = [];
 

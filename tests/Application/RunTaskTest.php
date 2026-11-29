@@ -49,6 +49,7 @@ final class RunTaskTest extends TestCase
         self::assertSame('e1', $agent->launches[0]->nativeLevel);
         self::assertSame('small-model', $agent->launches[0]->nativeModel);
         self::assertSame('E1', $record['applied']);
+        self::assertSame([20, 40, 60, 80], $record['thresholds']);
         self::assertNull($record['usage']);
     }
 

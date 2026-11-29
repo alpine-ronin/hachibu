@@ -105,7 +105,7 @@ final class CalibrateThresholdsTest extends TestCase
 
     public function testMoveThatWouldSqueezeALevelUnderOneStepIsSkipped(): void
     {
-        $calibration = $this->calibrate($this->runs('E3', 10, passing: 10), [20, 40, 44, 80]);
+        $calibration = $this->calibrate($this->runs('E3', 10, passing: 10, thresholds: [20, 40, 44, 80]), [20, 40, 44, 80]);
 
         self::assertSame([20, 40, 44, 80], $calibration->proposed);
         self::assertSame([['E2/E3', 40, 45, 'it would bring E2/E3 within 5 points of its neighbour']], $this->changes($calibration));
@@ -116,6 +116,34 @@ final class CalibrateThresholdsTest extends TestCase
         $calibration = $this->calibrate([...$this->runs('E2', 10, passing: 10, prefix: 'a'), ...$this->runs('E4', 10, passing: 5, prefix: 'b')]);
 
         self::assertSame([25, 40, 60, 75], $calibration->proposed);
+    }
+
+    public function testCalibratingAgainWithTheProposedThresholdsChangesNothingUntilNewRunsAreLogged(): void
+    {
+        $entries = $this->runs('E3', 10, passing: 10);
+        $proposed = $this->calibrate($entries)->proposed;
+
+        $again = $this->calibrate($entries, $proposed);
+
+        self::assertSame([20, 45, 60, 80], $proposed);
+        self::assertFalse($again->hasEnoughData());
+        self::assertSame($proposed, $again->proposed);
+
+        $entries = [...$entries, ...$this->runs('E3', 10, passing: 10, prefix: 'n', thresholds: $proposed)];
+
+        self::assertSame([20, 50, 60, 80], $this->calibrate($entries, $proposed)->proposed);
+    }
+
+    public function testRunsLoggedWithoutThresholdsDoNotCount(): void
+    {
+        $entries = [];
+
+        foreach ($this->runs('E3', 10, passing: 10) as $run) {
+            unset($run['thresholds']);
+            $entries[] = $run;
+        }
+
+        self::assertFalse($this->calibrate($entries)->hasEnoughData());
     }
 
     /**
@@ -136,24 +164,26 @@ final class CalibrateThresholdsTest extends TestCase
     }
 
     /**
+     * @param list<int> $thresholds
      * @return list<array<string, mixed>>
      */
-    private function runs(string $level, int $count, int $passing, string $prefix = 'r'): array
+    private function runs(string $level, int $count, int $passing, string $prefix = 'r', array $thresholds = self::THRESHOLDS): array
     {
         $entries = [];
 
         for ($i = 1; $i <= $count; $i++) {
-            $entries[] = $this->runEntry($prefix . $i, $level, $i <= $passing ? 'pass' : 'fail');
+            $entries[] = $this->runEntry($prefix . $i, $level, $i <= $passing ? 'pass' : 'fail', thresholds: $thresholds);
         }
 
         return $entries;
     }
 
     /**
+     * @param list<int> $thresholds
      * @return array<string, mixed>
      */
-    private function runEntry(string $id, string $level, string $tests, string $mode = 'apply', bool $override = false, ?string $escalates = null): array
+    private function runEntry(string $id, string $level, string $tests, string $mode = 'apply', bool $override = false, ?string $escalates = null, array $thresholds = self::THRESHOLDS): array
     {
-        return ['type' => 'run', 'id' => $id, 'mode' => $mode, 'override' => $override, 'intent' => 'bugfix', 'effective' => $level, 'tests' => $tests, 'escalates' => $escalates];
+        return ['type' => 'run', 'id' => $id, 'mode' => $mode, 'override' => $override, 'intent' => 'bugfix', 'effective' => $level, 'thresholds' => $thresholds, 'tests' => $tests, 'escalates' => $escalates];
     }
 }

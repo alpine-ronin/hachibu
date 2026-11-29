@@ -48,7 +48,7 @@ Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to laun
 
 ## Calibrate
 
-`hachibu calibrate` reads the apply-mode runs (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
+`hachibu calibrate` reads the apply-mode runs logged under the current thresholds (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level; so are runs scored under other thresholds or logged before runs recorded them, so calibrating twice on the same log moves nothing the second time) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
 
 - success rate of 90% or more (tests pass, or rated `ok`/`too-high`, and not escalated): the threshold under the level rises, so its easiest tasks drop one level;
 - failure rate (tests fail or rated `too-low`) or escalation rate over 30%: the threshold above the level drops, so its hardest tasks move up one level.
@@ -118,7 +118,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 
 ## What is logged
 
-One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only.
+One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, the thresholds it was scored under, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only.
 
 Token totals include cache reads and writes, as reported by the agent.
 
