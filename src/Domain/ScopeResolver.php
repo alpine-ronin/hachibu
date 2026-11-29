@@ -64,6 +64,7 @@ final readonly class ScopeResolver
 
         $files = $repo->trackedFiles();
         $found = [];
+        $inDirectory = [];
 
         foreach ($tokens as $token) {
             $isPath = str_contains($token, '/') || preg_match('/\.[a-zA-Z][a-zA-Z0-9]{0,4}$/', $token) === 1;
@@ -76,6 +77,10 @@ final readonly class ScopeResolver
                     $hit = $lower === $needle || str_ends_with($lower, '/' . $needle) || (str_contains($needle, '/') && str_contains($lower, $needle));
                 } else {
                     $hit = strtolower(pathinfo($file, PATHINFO_FILENAME)) === $needle;
+
+                    if (!$hit && in_array($needle, array_slice(explode('/', $lower), 0, -1), true)) {
+                        $inDirectory[$file] = true;
+                    }
                 }
 
                 if ($hit) {
@@ -86,6 +91,14 @@ final readonly class ScopeResolver
                     }
                 }
             }
+        }
+
+        foreach (array_keys($inDirectory) as $file) {
+            if (count($found) >= self::MAX_CANDIDATES) {
+                break;
+            }
+
+            $found[$file] = true;
         }
 
         $candidates = array_map('strval', array_keys($found));

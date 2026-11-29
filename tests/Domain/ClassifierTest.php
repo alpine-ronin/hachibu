@@ -77,6 +77,31 @@ final class ClassifierTest extends TestCase
         self::assertSame(Level::E4, $recommendation->level);
     }
 
+    public function testSymbolMatchesAModuleDirectory(): void
+    {
+        $files = [
+            'config/modules/LogisticsOnSales/services.php',
+            'src/LogisticsOnSales/Application/ShipOrder.php',
+            'src/LogisticsOnSales/Domain/Shipment.php',
+            'src/Billing/Invoice.php',
+            'src/Billing/LogisticsOnSalesReport.php',
+        ];
+        $recommendation = $this->classifier->recommend(new Task('apply ADR-13 on LogisticsOnSales'), new InMemoryRepo($files));
+
+        self::assertSame(array_slice($files, 0, 3), $recommendation->candidates);
+        self::assertNotContains('uncertainty', $this->signalNames($recommendation->signals));
+    }
+
+    public function testFileNameMatchesSurviveTheCandidateCap(): void
+    {
+        $files = array_map(static fn (int $i): string => sprintf('src/Catalog/Product%02d.php', $i), range(1, 60));
+        $files[] = 'src/Billing/Invoice.php';
+        $recommendation = $this->classifier->recommend(new Task('show Catalog prices on the Invoice'), new InMemoryRepo($files));
+
+        self::assertContains('src/Billing/Invoice.php', $recommendation->candidates);
+        self::assertCount(50, $recommendation->candidates);
+    }
+
     public function testWorksOutsideAGitRepository(): void
     {
         $recommendation = $this->classifier->recommend(new Task('implement CSV export'), new InMemoryRepo(repository: false));
