@@ -37,6 +37,32 @@ final class PolicyLoader
         }
     }
 
+    /**
+     * Rewrites only "thresholds", keeping every other key as written (objects stay objects, even empty ones).
+     *
+     * @param list<int> $thresholds
+     */
+    public function writeThresholds(string $root, array $thresholds): void
+    {
+        $path = $root . '/' . self::FILENAME;
+        $config = new \stdClass();
+
+        if (is_file($path)) {
+            $config = json_decode((string) file_get_contents($path), false, 64, JSON_THROW_ON_ERROR);
+        }
+
+        if (!$config instanceof \stdClass) {
+            throw new \RuntimeException(sprintf('Invalid %s: the root must be an object.', self::FILENAME), 4);
+        }
+
+        $config->thresholds = $thresholds;
+        $json = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+
+        if (file_put_contents($path, $json) === false) {
+            throw new \RuntimeException(sprintf('Could not write %s.', $path));
+        }
+    }
+
     public function starter(): string
     {
         $starter = [

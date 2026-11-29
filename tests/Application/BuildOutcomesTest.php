@@ -115,6 +115,22 @@ final class BuildOutcomesTest extends TestCase
         ]));
     }
 
+    public function testAppliedRunsLeaveOutShadowAndOverriddenRunsButKeepTheirEscalations(): void
+    {
+        $escalation = $this->runEntry('r4', 'bugfix', 'E4', tests: 'pass', override: true);
+        $escalation['escalates'] = 'r1';
+
+        $outcomes = (new BuildOutcomes(new InMemoryRunLog([
+            $this->runEntry('r1', 'bugfix', 'E2', tests: 'pass'),
+            $this->runEntry('r2', 'bugfix', 'E2', tests: 'pass', mode: 'shadow'),
+            $this->runEntry('r3', 'bugfix', 'E2', tests: 'pass', override: true),
+            $escalation,
+        ])))->buildFromAppliedRuns();
+
+        self::assertCount(1, $outcomes);
+        self::assertSame(['E2', 1, 0, 1], [$outcomes[0]->level->name, $outcomes[0]->runs, $outcomes[0]->successes, $outcomes[0]->escalations]);
+    }
+
     /**
      * @param list<array<string, mixed>> $entries
      * @return list<Outcome>
@@ -139,11 +155,13 @@ final class BuildOutcomesTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function runEntry(string $id, string $intent, string $effective, string $tests = 'none'): array
+    private function runEntry(string $id, string $intent, string $effective, string $tests = 'none', string $mode = 'apply', bool $override = false): array
     {
         return [
             'type' => 'run',
             'id' => $id,
+            'mode' => $mode,
+            'override' => $override,
             'intent' => $intent,
             'effective' => $effective,
             'tests' => $tests,
