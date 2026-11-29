@@ -142,7 +142,7 @@ final readonly class Policy
                 'no_tests' => 10,
                 'hot_file' => 10,
                 'hot_file_commits' => 8,
-                'uncertainty' => 15,
+                'uncertainty' => 10,
             ],
             'rules' => [
                 ['paths' => ['**/migrations/**', '**/auth/**', '**/security/**', '**/payment/**'], 'min_level' => 'E4'],

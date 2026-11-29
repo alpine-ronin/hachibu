@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AlpineRonin\Hachibu\Tests\Domain;
 
 use AlpineRonin\Hachibu\Domain\Classifier;
+use AlpineRonin\Hachibu\Domain\Intent;
 use AlpineRonin\Hachibu\Domain\Level;
 use AlpineRonin\Hachibu\Domain\Policy;
 use AlpineRonin\Hachibu\Domain\Signal;
@@ -75,6 +76,21 @@ final class ClassifierTest extends TestCase
 
         self::assertContains('uncertainty', $this->signalNames($recommendation->signals));
         self::assertSame(Level::E4, $recommendation->level);
+    }
+
+    public function testUnresolvedTaskWithoutIntentStaysAtE2(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('https proxy over http'), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Intent::Unknown, $recommendation->intent);
+        self::assertSame(Level::E2, $recommendation->level);
+    }
+
+    public function testUnresolvedFeatureReachesE3(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('create webhook notification'), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Level::E3, $recommendation->level);
     }
 
     public function testSymbolMatchesAModuleDirectory(): void

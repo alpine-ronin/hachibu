@@ -66,7 +66,7 @@ Signals, all independent of language and framework:
 | Scope | files and symbols named in the task, resolved with `git ls-files` | +5 per directory, max +20 |
 | No tests | no test file found for a touched source file | +10 |
 | Hot file | 8+ commits in the last 90 days | +10 |
-| Uncertainty | nothing in the task matches the repo, or no git repo | +15 |
+| Uncertainty | nothing in the task matches the repo, or no git repo | +10 |
 
 A keyword matches whole words plus common English and French endings. A keyword starting with `^` matches only at the start of the task: `"^document"` catches "Document the CLI" but not "fix the document upload".
 
@@ -88,7 +88,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
         "weights": { "refactor": 10 },
         "keywords": { "migrate": ["migrate", "upgrade to", "port to"] }
     },
-    "weights": { "no_tests": 10, "hot_file": 10, "uncertainty": 15 },
+    "weights": { "no_tests": 10, "hot_file": 10, "uncertainty": 10 },
     "rules": [
         { "paths": ["**/migrations/**", "**/auth/**"], "min_level": "E4" },
         { "intents": ["docs", "rename"], "max_level": "E2", "tier": "S" }
