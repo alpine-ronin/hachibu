@@ -15,9 +15,13 @@ final readonly class ClaudeCodeAdapter implements AgentAdapter
 {
     public const NAME = 'claude-code';
 
+    public const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
     /**
      * @param array<string, string> $levels
      * @param array<string, string> $models
+     *
+     * @throws \InvalidArgumentException when a level maps to an effort Claude Code does not know
      */
     public function __construct(
         private CommandRunner $runner,
@@ -26,6 +30,17 @@ final readonly class ClaudeCodeAdapter implements AgentAdapter
         private array $models,
         private string $binary = 'claude',
     ) {
+        foreach ($levels as $level => $effort) {
+            if (!in_array($effort, self::EFFORTS, true)) {
+                throw new \InvalidArgumentException(sprintf(
+                    'adapters.%s.levels.%s is "%s", expected one of: %s.',
+                    self::NAME,
+                    $level,
+                    $effort,
+                    implode(', ', self::EFFORTS),
+                ));
+            }
+        }
     }
 
     public function name(): string

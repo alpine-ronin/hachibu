@@ -104,6 +104,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 
 - `baseline_level`: the level your agent uses when hachibu does not set one. Shadow runs are counted at this level.
 - `test_command`: run after each agent session; its exit code is logged as `pass` or `fail`.
+- `adapters.*.levels`: the agent's native effort per level. A value the agent does not know (e.g. `"hihg"`) is refused with an error instead of silently running at the agent's default.
 - `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. Empty by default: hachibu only changes effort unless you opt in.
 
 ## What is logged
