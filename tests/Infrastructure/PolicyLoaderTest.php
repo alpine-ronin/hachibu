@@ -46,6 +46,62 @@ final class PolicyLoaderTest extends TestCase
         self::assertSame([25, 40, 60, 80], (new PolicyLoader())->load($this->root)->thresholds);
     }
 
+    public function testUnknownLevelKeyFails(): void
+    {
+        $this->expectInvalidConfig(
+            ['levels' => ['E6' => 'max']],
+            'Invalid hachibu.json: adapters.claude-code.levels has an unknown key "E6", expected E1, E2, E3, E4, E5.',
+        );
+    }
+
+    public function testLowercaseLevelKeyFails(): void
+    {
+        $this->expectInvalidConfig(
+            ['levels' => ['e3' => 'high']],
+            'Invalid hachibu.json: adapters.claude-code.levels has an unknown key "e3", expected E1, E2, E3, E4, E5.',
+        );
+    }
+
+    public function testUnknownTierKeyFails(): void
+    {
+        $this->expectInvalidConfig(
+            ['models' => ['XL' => 'opus']],
+            'Invalid hachibu.json: adapters.claude-code.models has an unknown key "XL", expected S, M, L.',
+        );
+    }
+
+    public function testEmptyModelFails(): void
+    {
+        $this->expectInvalidConfig(
+            ['models' => ['S' => '']],
+            'Invalid hachibu.json: adapters.claude-code.models.S is empty, expected a model name.',
+        );
+    }
+
+    public function testValidLevelAndModelKeysLoad(): void
+    {
+        file_put_contents($this->path(), json_encode(['adapters' => ['claude-code' => ['levels' => ['E3' => 'max'], 'models' => ['S' => 'sonnet']]]], JSON_THROW_ON_ERROR));
+
+        $adapter = (new PolicyLoader())->load($this->root)->adapter('claude-code');
+
+        self::assertSame('max', $adapter['levels']['E3']);
+        self::assertSame(['S' => 'sonnet'], $adapter['models']);
+    }
+
+    /**
+     * @param array<string, array<string, string>> $adapter
+     */
+    private function expectInvalidConfig(array $adapter, string $message): void
+    {
+        file_put_contents($this->path(), json_encode(['adapters' => ['claude-code' => $adapter]], JSON_THROW_ON_ERROR));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(4);
+        $this->expectExceptionMessage($message);
+
+        (new PolicyLoader())->load($this->root);
+    }
+
     private function path(): string
     {
         return $this->root . '/' . PolicyLoader::FILENAME;

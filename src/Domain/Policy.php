@@ -44,6 +44,11 @@ final readonly class Policy
         if ($sorted !== $thresholds) {
             throw new \InvalidArgumentException('"thresholds" must be in ascending order.');
         }
+
+        foreach ($adapters as $agent => $adapter) {
+            self::assertLevelKeys($agent, $adapter['levels']);
+            self::assertModels($agent, $adapter['models']);
+        }
     }
 
     public function intentWeight(Intent $intent): int
@@ -155,6 +160,48 @@ final readonly class Policy
                 ],
             ],
         ];
+    }
+
+    /**
+     * @param array<string, string> $levels
+     */
+    private static function assertLevelKeys(string $agent, array $levels): void
+    {
+        $names = array_map(static fn (Level $level): string => $level->name, Level::cases());
+
+        foreach (array_keys($levels) as $key) {
+            if (!in_array((string) $key, $names, true)) {
+                throw new \InvalidArgumentException(sprintf(
+                    'adapters.%s.levels has an unknown key "%s", expected %s.',
+                    $agent,
+                    $key,
+                    implode(', ', $names),
+                ));
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $models
+     */
+    private static function assertModels(string $agent, array $models): void
+    {
+        $tiers = array_map(static fn (Tier $tier): string => $tier->value, Tier::cases());
+
+        foreach ($models as $key => $model) {
+            if (!in_array((string) $key, $tiers, true)) {
+                throw new \InvalidArgumentException(sprintf(
+                    'adapters.%s.models has an unknown key "%s", expected %s.',
+                    $agent,
+                    $key,
+                    implode(', ', $tiers),
+                ));
+            }
+
+            if (trim($model) === '') {
+                throw new \InvalidArgumentException(sprintf('adapters.%s.models.%s is empty, expected a model name.', $agent, $key));
+            }
+        }
     }
 
     /**
