@@ -46,6 +46,15 @@ hachibu report                               # tokens, pass rate, escalations, s
 
 Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to launch at the recommended level. The report then compares token usage per intent against your shadow baseline, once each side has at least 3 measured runs.
 
+## Calibrate
+
+`hachibu calibrate` reads the apply-mode runs (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
+
+- success rate of 90% or more (tests pass, or rated `ok`/`too-high`, and not escalated): the threshold under the level rises, so its easiest tasks drop one level;
+- failure rate (tests fail or rated `too-low`) or escalation rate over 30%: the threshold above the level drops, so its hardest tasks move up one level.
+
+Two levels pulling one threshold in opposite directions, or a move that would leave a level narrower than 5 points, are skipped and reported. The default is a dry run; `--apply` rewrites only `thresholds` in `hachibu.json`, so the change is reviewed in git.
+
 ## How it decides
 
 A deterministic score from 0 to 100, mapped to five neutral levels:
@@ -121,6 +130,7 @@ Token totals include cache reads and writes, as reported by the agent.
 | `hachibu explain [--json] "task"` | show the decision without launching |
 | `hachibu rate <run-id\|last> too-low\|ok\|too-high` | explicit feedback |
 | `hachibu report [--since=30d] [--json]` | usage and savings |
+| `hachibu calibrate [--dry-run\|--apply] [--json]` | propose threshold moves from outcomes; `--apply` writes them to `hachibu.json` |
 | `hachibu init [--force]` | starter config |
 
 `run` exits with the agent's own exit code, `3` if the agent is not installed, `4` for an invalid `hachibu.json`.

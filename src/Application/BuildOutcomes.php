@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Application;
 use AlpineRonin\Hachibu\Application\Port\RunLog;
 use AlpineRonin\Hachibu\Domain\Intent;
 use AlpineRonin\Hachibu\Domain\Level;
+use AlpineRonin\Hachibu\Domain\Policy;
 
 /**
  * Outcomes of the runs in one repository's log, per intent and effective level.
@@ -29,6 +30,26 @@ final readonly class BuildOutcomes
      */
     public function build(): array
     {
+        return $this->buildFrom(static fn (array $run): bool => true);
+    }
+
+    /**
+     * Only the runs whose level the policy chose: shadow runs ran at the baseline and overridden runs at the level
+     * the user forced. Escalations still count from any later run, since escalating is usually an override.
+     *
+     * @return list<Outcome>
+     */
+    public function buildFromAppliedRuns(): array
+    {
+        return $this->buildFrom(static fn (array $run): bool => ($run['mode'] ?? null) === Policy::MODE_APPLY && ($run['override'] ?? null) === false);
+    }
+
+    /**
+     * @param \Closure(array<string, mixed>): bool $isCounted
+     * @return list<Outcome>
+     */
+    private function buildFrom(\Closure $isCounted): array
+    {
         $runs = [];
         $ratings = [];
         $escalated = [];
@@ -49,7 +70,9 @@ final readonly class BuildOutcomes
                 $escalated[$entry['escalates']] = true;
             }
 
-            $runs[] = $entry;
+            if ($isCounted($entry)) {
+                $runs[] = $entry;
+            }
         }
 
         return $this->group($runs, $ratings, $escalated);

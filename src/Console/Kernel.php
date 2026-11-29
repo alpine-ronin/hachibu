@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace AlpineRonin\Hachibu\Console;
 
+use AlpineRonin\Hachibu\Application\BuildOutcomes;
 use AlpineRonin\Hachibu\Application\BuildReport;
+use AlpineRonin\Hachibu\Application\CalibrateThresholds;
 use AlpineRonin\Hachibu\Application\RateRun;
 use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Domain\Classifier;
@@ -80,5 +82,10 @@ final class Kernel
     public function buildReport(): BuildReport
     {
         return new BuildReport($this->log(), $this->policy()->baselineLevel);
+    }
+
+    public function calibrateThresholds(): CalibrateThresholds
+    {
+        return new CalibrateThresholds(new BuildOutcomes($this->log()), $this->policy()->thresholds);
     }
 }
