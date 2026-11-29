@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AlpineRonin\Hachibu\Domain;
+
+final readonly class IntentDetector
+{
+    private const SUFFIXES = 's|es|ed|d|ing|ion|ions|er|ers|y|ies|e|ée|és|ées|ent|ons';
+    private const INTERROGATIVES = ['why', 'how', 'what', 'where', 'when', 'which', 'pourquoi', 'comment', 'quoi', 'où', 'quand', 'quel', 'quelle'];
+
+    public function __construct(private Policy $policy)
+    {
+    }
+
+    /**
+     * @return array{intent: Intent, keyword: ?string}
+     */
+    public function detect(Task $task): array
+    {
+        $text = $task->lowercase();
+
+        if ($this->startsWithInterrogative($text) || $task->isQuestion()) {
+            return ['intent' => Intent::Investigate, 'keyword' => 'question'];
+        }
+
+        $best = null;
+        $bestKeyword = null;
+
+        foreach ($this->policy->intentKeywords as $intentName => $keywords) {
+            $intent = Intent::tryFrom($intentName);
+
+            if ($intent === null) {
+                continue;
+            }
+
+            foreach ($keywords as $keyword) {
+                if (!$this->contains($text, $keyword)) {
+                    continue;
+                }
+
+                if ($best === null || $this->isBetterMatch($keyword, $intent, (string) $bestKeyword, $best)) {
+                    $best = $intent;
+                    $bestKeyword = $keyword;
+                }
+            }
+        }
+
+        return ['intent' => $best ?? Intent::Unknown, 'keyword' => $bestKeyword];
+    }
+
+    private function isBetterMatch(string $keyword, Intent $intent, string $currentKeyword, Intent $current): bool
+    {
+        $length = mb_strlen($keyword);
+        $currentLength = mb_strlen($currentKeyword);
+
+        if ($length !== $currentLength) {
+            return $length > $currentLength;
+        }
+
+        return $this->policy->intentWeight($intent) > $this->policy->intentWeight($current);
+    }
+
+    private function contains(string $text, string $keyword): bool
+    {
+        $pattern = sprintf('/(?<![\p{L}\p{N}_])%s(?:%s)?(?![\p{L}\p{N}_])/u', preg_quote($keyword, '/'), self::SUFFIXES);
+
+        return preg_match($pattern, $text) === 1;
+    }
+
+    private function startsWithInterrogative(string $text): bool
+    {
+        $first = preg_split('/[^\p{L}]+/u', $text, 2, PREG_SPLIT_NO_EMPTY)[0] ?? '';
+
+        return in_array($first, self::INTERROGATIVES, true);
+    }
+}

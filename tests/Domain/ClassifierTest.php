@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AlpineRonin\Hachibu\Tests\Domain;
+
+use AlpineRonin\Hachibu\Domain\Classifier;
+use AlpineRonin\Hachibu\Domain\Level;
+use AlpineRonin\Hachibu\Domain\Policy;
+use AlpineRonin\Hachibu\Domain\Signal;
+use AlpineRonin\Hachibu\Domain\Task;
+use AlpineRonin\Hachibu\Domain\Tier;
+use AlpineRonin\Hachibu\Tests\Fake\InMemoryRepo;
+use PHPUnit\Framework\TestCase;
+
+final class ClassifierTest extends TestCase
+{
+    private const FILES = [
+        'README.md',
+        'src/Billing/Invoice.php',
+        'src/Billing/InvoiceRepository.php',
+        'src/Order/OrderService.php',
+        'src/Auth/LoginController.php',
+        'src/auth/TokenGuard.php',
+        'migrations/Version20260101.php',
+        'tests/Billing/InvoiceTest.php',
+    ];
+
+    private Classifier $classifier;
+
+    protected function setUp(): void
+    {
+        $this->classifier = new Classifier(Policy::defaults());
+    }
+
+    public function testDocsTaskStaysCheap(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('fix typo in README.md'), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Level::E1, $recommendation->level);
+        self::assertSame(Tier::S, $recommendation->tier);
+        self::assertSame(['README.md'], $recommendation->candidates);
+    }
+
+    public function testTestedSingleFileBugfixIsLocal(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('fix rounding bug in Invoice'), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Level::E2, $recommendation->level);
+        self::assertNotContains('no_tests', $this->signalNames($recommendation->signals));
+    }
+
+    public function testUntestedHotFileRaisesTheLevel(): void
+    {
+        $repo = new InMemoryRepo(self::FILES, ['src/Order/OrderService.php' => 12]);
+        $recommendation = $this->classifier->recommend(new Task('refactor OrderService'), $repo);
+
+        self::assertContains('no_tests', $this->signalNames($recommendation->signals));
+        self::assertContains('hot_file', $this->signalNames($recommendation->signals));
+        self::assertSame(Level::E4, $recommendation->level);
+    }
+
+    public function testRiskPathRuleSetsAFloor(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('fix typo in TokenGuard'), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Level::E4, $recommendation->level);
+        self::assertSame(Tier::L, $recommendation->tier);
+        self::assertCount(2, $recommendation->appliedRules);
+    }
+
+    public function testUnresolvedScopeAddsUncertainty(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('investigate the slow nightly import'), new InMemoryRepo(self::FILES));
+
+        self::assertContains('uncertainty', $this->signalNames($recommendation->signals));
+        self::assertSame(Level::E4, $recommendation->level);
+    }
+
+    public function testWorksOutsideAGitRepository(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('implement CSV export'), new InMemoryRepo(repository: false));
+
+        self::assertSame(Level::E3, $recommendation->level);
+        self::assertSame([], $recommendation->candidates);
+    }
+
+    public function testScoreIsClamped(): void
+    {
+        $policy = Policy::fromArray(['base' => 95, 'weights' => ['uncertainty' => 50]]);
+        $recommendation = (new Classifier($policy))->recommend(new Task('investigate everything'), new InMemoryRepo(repository: false));
+
+        self::assertSame(100, $recommendation->score);
+    }
+
+    /**
+     * @param list<Signal> $signals
+     * @return list<string>
+     */
+    private function signalNames(array $signals): array
+    {
+        return array_map(static fn (Signal $signal): string => $signal->name, $signals);
+    }
+}

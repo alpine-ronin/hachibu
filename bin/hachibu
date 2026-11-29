@@ -1,0 +1,53 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AlpineRonin\Hachibu\Console\Application;
+use AlpineRonin\Hachibu\Console\Command\ExplainCommand;
+use AlpineRonin\Hachibu\Console\Command\InitCommand;
+use AlpineRonin\Hachibu\Console\Command\RateCommand;
+use AlpineRonin\Hachibu\Console\Command\ReportCommand;
+use AlpineRonin\Hachibu\Console\Command\RunCommand;
+use AlpineRonin\Hachibu\Console\Kernel;
+
+$autoloaders = [
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$loaded = false;
+
+foreach ($autoloaders as $autoloader) {
+    if (is_file($autoloader)) {
+        require $autoloader;
+        $loaded = true;
+        break;
+    }
+}
+
+if (!$loaded) {
+    spl_autoload_register(static function (string $class): void {
+        $prefix = 'AlpineRonin\\Hachibu\\';
+
+        if (str_starts_with($class, $prefix)) {
+            $file = __DIR__ . '/../src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+
+            if (is_file($file)) {
+                require $file;
+            }
+        }
+    });
+}
+
+$kernel = new Kernel((string) getcwd());
+
+$application = new Application([
+    new RunCommand($kernel),
+    new ExplainCommand($kernel),
+    new ReportCommand($kernel),
+    new RateCommand($kernel),
+    new InitCommand($kernel),
+]);
+
+exit($application->run(array_slice($argv, 1)));

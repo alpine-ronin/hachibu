@@ -1,0 +1,142 @@
+# Hachibu
+
+> 八分, from *hara hachi bu*: stop at 80%. Your coding agent rarely needs its maximum effort.
+
+Hachibu picks the reasoning effort for each task **before** your coding agent starts, then learns from outcomes which level was actually enough. Fewer tokens, same results, every decision explained.
+
+```
+$ hachibu run "fix rounding bug in Invoice"
+hachibu E2 (claude-code: medium)  score 35 · tier S · local change, clear spec
+   +10 no tests found for Invoice.php
+    -5 bugfix intent ("fix")
+    +5 1 file in 1 dir
+  apply: launching at E2 (medium)
+```
+
+## Why
+
+- Agents default to a high effort level for everything, from a typo fix to a cross-module refactor.
+- Built-in adaptive thinking decides per turn, but has no memory of what worked in *your* repo.
+- An MCP tool cannot fix this: it runs inside a turn whose effort is already set. Hachibu decides at **launch time**.
+
+## Install
+
+Requires PHP 8.2+ and git. No runtime dependencies.
+
+```bash
+git clone https://github.com/alpine-ronin/hachibu.git
+cd hachibu && composer install
+ln -s "$PWD/bin/hachibu" /usr/local/bin/hachibu
+```
+
+## Quick start
+
+```bash
+cd your-project
+hachibu init                                 # writes hachibu.json (shadow mode), ignores .hachibu/
+hachibu explain "refactor OrderService"     # what level, and why
+hachibu run "refactor OrderService"         # launch the agent, log tokens and test result
+hachibu rate last ok                         # optional feedback: too-low | ok | too-high
+hachibu report                               # tokens, pass rate, escalations, savings
+```
+
+## Shadow first, then apply
+
+`hachibu init` starts in **shadow mode**: hachibu logs the level it *would* pick, while your agent runs at its usual default (`baseline_level`). After a week of normal work, `hachibu report` shows how many runs could have used a lower level.
+
+Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to launch at the recommended level. The report then compares token usage per intent against your shadow baseline, once each side has at least 3 measured runs.
+
+## How it decides
+
+A deterministic score from 0 to 100, mapped to five neutral levels:
+
+| Level | Meaning | Claude Code |
+| --- | --- | --- |
+| E1 | mechanical, no design | `low` |
+| E2 | local change, clear spec | `medium` |
+| E3 | multi-file, some design | `high` |
+| E4 | cross-module or risky | `xhigh` |
+| E5 | open-ended or architectural | `max` |
+
+Signals, all independent of language and framework:
+
+| Signal | Source | Default weight |
+| --- | --- | --- |
+| Intent | keywords in the task, English and French (fix, rename, refactor, migrate, why...) | -20 to +25 |
+| Scope | files and symbols named in the task, resolved with `git ls-files` | +5 per directory, max +20 |
+| No tests | no test file found for a touched source file | +10 |
+| Hot file | 8+ commits in the last 90 days | +10 |
+| Uncertainty | nothing in the task matches the repo, or no git repo | +15 |
+
+Then **rules** apply floors and caps: by default, anything under `migrations/`, `auth/`, `security/` or `payment/` gets at least E4, and docs or rename tasks are capped at E2.
+
+## Configuration
+
+`hachibu.json` at the repository root. Everything is optional; omitted keys keep their defaults.
+
+```json
+{
+    "mode": "shadow",
+    "default_agent": "claude-code",
+    "test_command": "composer test",
+    "baseline_level": "E4",
+    "base": 25,
+    "thresholds": [20, 40, 60, 80],
+    "intents": {
+        "weights": { "refactor": 10 },
+        "keywords": { "migrate": ["migrate", "upgrade to", "port to"] }
+    },
+    "weights": { "no_tests": 10, "hot_file": 10, "uncertainty": 15 },
+    "rules": [
+        { "paths": ["**/migrations/**", "**/auth/**"], "min_level": "E4" },
+        { "intents": ["docs", "rename"], "max_level": "E2", "tier": "S" }
+    ],
+    "adapters": {
+        "claude-code": {
+            "levels": { "E1": "low", "E2": "medium", "E3": "high", "E4": "xhigh", "E5": "max" },
+            "models": {}
+        }
+    }
+}
+```
+
+- `baseline_level`: the level your agent uses when hachibu does not set one. Shadow runs are counted at this level.
+- `test_command`: run after each agent session; its exit code is logged as `pass` or `fail`.
+- `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. Empty by default: hachibu only changes effort unless you opt in.
+
+## What is logged
+
+One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only.
+
+Token totals include cache reads and writes, as reported by the agent.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `hachibu run [--agent] [--level] [--apply\|--shadow] [--print] [--no-test] [--dry-run] "task"` | score, launch, log |
+| `hachibu explain [--json] "task"` | show the decision without launching |
+| `hachibu rate <run-id\|last> too-low\|ok\|too-high` | explicit feedback |
+| `hachibu report [--since=30d] [--json]` | usage and savings |
+| `hachibu init [--force]` | starter config |
+
+`run` exits with the agent's own exit code, `3` if the agent is not installed, `4` for an invalid `hachibu.json`.
+
+## Agents
+
+Claude Code is the first adapter, used to validate the approach. The core is agent-agnostic: an adapter maps E1 to E5 to the agent's own knobs and reads its usage. Codex and Gemini CLI adapters are next.
+
+## Roadmap
+
+1. **v0.1, measure**: run, explain, report, rate, shadow mode, Claude Code adapter.
+2. **v0.2, calibrate**: `hachibu calibrate` proposes threshold changes from outcomes.
+3. **v0.3, multi-agent**: Codex and Gemini adapters, `hachibu doctor`.
+4. **v0.4, delegate**: MCP server (`recommend_effort`, `report_outcome`) for orchestrators that spawn sub-agents.
+5. **v1.0, team**: budgets and aggregated reports.
+
+## Development
+
+```bash
+composer install
+composer test
+```
