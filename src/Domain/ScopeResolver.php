@@ -9,6 +9,7 @@ use AlpineRonin\Hachibu\Domain\Port\RepoContext;
 final readonly class ScopeResolver
 {
     private const MAX_CANDIDATES = 50;
+    private const DIRECTORY_DEPTH = 3;
     private const NON_CODE_EXTENSIONS = ['md', 'txt', 'rst', 'json', 'yml', 'yaml', 'lock', 'xml', 'toml', 'ini', 'csv', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'env', 'dist', 'neon'];
 
     /**
@@ -29,7 +30,6 @@ final readonly class ScopeResolver
             '#(?<![\w./-])(?:[\w.-]+/)+[\w.-]+#u',
             '#\b[\w-]+\.[a-zA-Z][a-zA-Z0-9]{0,4}\b#u',
             '#\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b#u',
-            '#\b[A-Z][a-z0-9]{3,}\b#u',
             '#\b[A-Z][A-Z0-9_]{3,}\b#u',
             '#\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b#u',
         ];
@@ -38,6 +38,14 @@ final readonly class ScopeResolver
             if (preg_match_all($pattern, $text, $matches) > 0) {
                 foreach ($matches[0] as $match) {
                     $tokens[] = rtrim($match, '.');
+                }
+            }
+        }
+
+        if (preg_match_all('#\b[A-Z][a-z0-9]{3,}\b#u', $text, $matches, PREG_OFFSET_CAPTURE) > 0) {
+            foreach ($matches[0] as [$word, $offset]) {
+                if (!self::startsSentence($text, $offset)) {
+                    $tokens[] = $word;
                 }
             }
         }
@@ -63,48 +71,58 @@ final readonly class ScopeResolver
         }
 
         $files = $repo->trackedFiles();
-        $found = [];
+        [$inName, $inDirectory] = $this->matches($tokens, $files);
+        $ranked = array_unique([...$inName, ...$inDirectory]);
+
+        $candidates = array_slice(array_values($ranked), 0, self::MAX_CANDIDATES);
+        sort($candidates);
+
+        return $candidates;
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @param list<string> $files
+     * @return array{list<string>, list<string>}
+     */
+    private function matches(array $tokens, array $files): array
+    {
+        $inName = [];
         $inDirectory = [];
 
         foreach ($tokens as $token) {
             $isPath = str_contains($token, '/') || preg_match('/\.[a-zA-Z][a-zA-Z0-9]{0,4}$/', $token) === 1;
-            $needle = strtolower(ltrim($token, '/'));
+            $needle = mb_strtolower(ltrim($token, '/'));
 
             foreach ($files as $file) {
-                $lower = strtolower($file);
+                $lower = mb_strtolower($file);
 
                 if ($isPath) {
-                    $hit = $lower === $needle || str_ends_with($lower, '/' . $needle) || (str_contains($needle, '/') && str_contains($lower, $needle));
-                } else {
-                    $hit = strtolower(pathinfo($file, PATHINFO_FILENAME)) === $needle;
-
-                    if (!$hit && in_array($needle, array_slice(explode('/', $lower), 0, -1), true)) {
-                        $inDirectory[$file] = true;
+                    if ($lower === $needle || str_ends_with($lower, '/' . $needle) || (str_contains($needle, '/') && str_contains($lower, $needle))) {
+                        $inName[$file] = true;
                     }
+
+                    continue;
                 }
 
-                if ($hit) {
-                    $found[$file] = true;
+                if (mb_strtolower(pathinfo($file, PATHINFO_FILENAME)) === $needle) {
+                    $inName[$file] = true;
 
-                    if (count($found) >= self::MAX_CANDIDATES) {
-                        break 2;
-                    }
+                    continue;
+                }
+
+                if (in_array($needle, array_slice(explode('/', $lower), 0, -1), true)) {
+                    $inDirectory[$file] = true;
                 }
             }
         }
 
-        foreach (array_keys($inDirectory) as $file) {
-            if (count($found) >= self::MAX_CANDIDATES) {
-                break;
-            }
+        return [array_map('strval', array_keys($inName)), array_map('strval', array_keys($inDirectory))];
+    }
 
-            $found[$file] = true;
-        }
-
-        $candidates = array_map('strval', array_keys($found));
-        sort($candidates);
-
-        return $candidates;
+    private static function startsSentence(string $text, int $offset): bool
+    {
+        return preg_match('/(?:^\s*|[.!?]\s+)$/u', substr($text, 0, $offset)) === 1;
     }
 
     /**
@@ -118,7 +136,7 @@ final readonly class ScopeResolver
         foreach ($candidates as $candidate) {
             $parts = explode('/', $candidate);
             array_pop($parts);
-            $dirs[$parts === [] ? '.' : implode('/', array_slice($parts, 0, 2))] = true;
+            $dirs[$parts === [] ? '.' : implode('/', array_slice($parts, 0, self::DIRECTORY_DEPTH))] = true;
         }
 
         return array_map('strval', array_keys($dirs));
