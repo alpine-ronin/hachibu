@@ -14,10 +14,10 @@ final class BuildReportTest extends TestCase
     public function testShadowInsightCountsRunsBelowBaseline(): void
     {
         $log = new InMemoryRunLog([
-            $this->run('r1', 'shadow', 'E1', null, 'docs', 10000),
-            $this->run('r2', 'shadow', 'E2', null, 'bugfix', 30000),
-            $this->run('r3', 'shadow', 'E4', null, 'refactor', 90000),
-            $this->run('r4', 'shadow', 'E5', null, 'investigate', null),
+            $this->runEntry('r1', 'shadow', 'E1', null, 'docs', 10000),
+            $this->runEntry('r2', 'shadow', 'E2', null, 'bugfix', 30000),
+            $this->runEntry('r3', 'shadow', 'E4', null, 'refactor', 90000),
+            $this->runEntry('r4', 'shadow', 'E5', null, 'investigate', null),
         ]);
 
         $report = (new BuildReport($log, Level::E4))->build();
@@ -34,11 +34,11 @@ final class BuildReportTest extends TestCase
         $entries = [];
 
         foreach (['a', 'b', 'c'] as $suffix) {
-            $entries[] = $this->run('base' . $suffix, 'shadow', 'E2', null, 'bugfix', 100000);
-            $entries[] = $this->run('applied' . $suffix, 'apply', 'E2', 'E2', 'bugfix', 40000);
+            $entries[] = $this->runEntry('base' . $suffix, 'shadow', 'E2', null, 'bugfix', 100000);
+            $entries[] = $this->runEntry('applied' . $suffix, 'apply', 'E2', 'E2', 'bugfix', 40000);
         }
 
-        $entries[] = $this->run('lonely', 'apply', 'E1', 'E1', 'docs', 5000);
+        $entries[] = $this->runEntry('lonely', 'apply', 'E1', 'E1', 'docs', 5000);
 
         $report = (new BuildReport(new InMemoryRunLog($entries), Level::E4))->build();
 
@@ -49,8 +49,8 @@ final class BuildReportTest extends TestCase
 
     public function testEscalationsAndRatingsAreCounted(): void
     {
-        $first = $this->run('r1', 'apply', 'E2', 'E2', 'bugfix', 1000);
-        $second = $this->run('r2', 'apply', 'E2', 'E4', 'bugfix', 5000);
+        $first = $this->runEntry('r1', 'apply', 'E2', 'E2', 'bugfix', 1000);
+        $second = $this->runEntry('r2', 'apply', 'E2', 'E4', 'bugfix', 5000);
         $second['escalates'] = 'r1';
         $second['override'] = true;
 
@@ -65,7 +65,7 @@ final class BuildReportTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function run(string $id, string $mode, string $recommended, ?string $applied, string $intent, ?int $tokens): array
+    private function runEntry(string $id, string $mode, string $recommended, ?string $applied, string $intent, ?int $tokens): array
     {
         return [
             'type' => 'run',
