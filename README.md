@@ -133,6 +133,7 @@ Token totals include cache reads and writes, as reported by the agent.
 | `hachibu report [--since=30d] [--json]` | usage and savings |
 | `hachibu calibrate [--dry-run\|--apply] [--json]` | propose threshold moves from outcomes; `--apply` writes them to `hachibu.json` |
 | `hachibu init [--force]` | starter config |
+| `hachibu doctor` | read-only checks: config, agents installed, `test_command`, `.hachibu/` ignored by git, run log and runs `calibrate` can use; exits 4 on a config error, 1 on another failure |
 
 `run` exits with the agent's own exit code, `3` if the agent is not installed, `4` for an invalid `hachibu.json`.
 

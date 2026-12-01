@@ -35,24 +35,9 @@ final readonly class JsonlRunLog implements RunLog
      */
     public function entries(): array
     {
-        if (!is_file($this->path)) {
-            return [];
-        }
-
         $entries = [];
-        $handle = fopen($this->path, 'rb');
 
-        if ($handle === false) {
-            return [];
-        }
-
-        while (($line = fgets($handle)) !== false) {
-            $line = trim($line);
-
-            if ($line === '') {
-                continue;
-            }
-
+        foreach ($this->lines() ?? [] as $line) {
             $decoded = json_decode($line, true);
 
             if (is_array($decoded)) {
@@ -60,9 +45,55 @@ final readonly class JsonlRunLog implements RunLog
             }
         }
 
+        return $entries;
+    }
+
+    public function badLines(): int
+    {
+        $lines = $this->lines() ?? throw new \RuntimeException(sprintf('Could not read "%s".', $this->path));
+        $count = 0;
+
+        foreach ($lines as $line) {
+            if (!is_array(json_decode($line, true))) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * @return list<string>|null null when the log exists but cannot be read
+     */
+    private function lines(): ?array
+    {
+        if (!is_file($this->path)) {
+            return [];
+        }
+
+        if (!is_readable($this->path)) {
+            return null;
+        }
+
+        $handle = fopen($this->path, 'rb');
+
+        if ($handle === false) {
+            return null;
+        }
+
+        $lines = [];
+
+        while (($line = fgets($handle)) !== false) {
+            $line = trim($line);
+
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
         fclose($handle);
 
-        return $entries;
+        return $lines;
     }
 
     public function path(): string

@@ -18,18 +18,21 @@ final class FakeAgent implements AgentAdapter
      */
     public array $launches = [];
 
-    public function __construct(private readonly ?Usage $usage = null)
-    {
+    public function __construct(
+        private readonly ?Usage $usage = null,
+        private readonly string $name = 'fake',
+        private readonly bool $isAvailable = true,
+    ) {
     }
 
     public function name(): string
     {
-        return 'fake';
+        return $this->name;
     }
 
     public function isAvailable(): bool
     {
-        return true;
+        return $this->isAvailable;
     }
 
     public function nativeLevel(Level $level): ?string

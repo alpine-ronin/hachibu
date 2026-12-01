@@ -11,12 +11,14 @@ final readonly class InMemoryRepo implements RepoContext
     /**
      * @param list<string> $files
      * @param array<string, int> $commits
+     * @param list<string> $ignored
      */
     public function __construct(
         private array $files = [],
         private array $commits = [],
         private bool $repository = true,
         private string $root = '/repo',
+        private array $ignored = [],
     ) {
     }
 
@@ -51,5 +53,10 @@ final readonly class InMemoryRepo implements RepoContext
         }
 
         return $counts;
+    }
+
+    public function isIgnored(string $path): bool
+    {
+        return in_array($path, $this->ignored, true);
     }
 }

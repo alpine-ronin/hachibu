@@ -15,4 +15,11 @@ interface RunLog
      * @return list<array<string, mixed>>
      */
     public function entries(): array;
+
+    /**
+     * Non-empty lines that are not a JSON object, which entries() skips.
+     *
+     * @throws \RuntimeException when the log exists but cannot be read
+     */
+    public function badLines(): int;
 }
