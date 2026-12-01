@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AlpineRonin\Hachibu\Tests\Infrastructure;
 
 use AlpineRonin\Hachibu\Infrastructure\Config\PolicyLoader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PolicyLoaderTest extends TestCase
@@ -78,6 +79,27 @@ final class PolicyLoaderTest extends TestCase
         );
     }
 
+    #[DataProvider('nonStringModels')]
+    public function testNonStringModelFails(mixed $model, string $type): void
+    {
+        $this->expectInvalidConfig(
+            ['models' => ['M' => $model]],
+            sprintf('Invalid hachibu.json: adapters.claude-code.models.M is %s, expected a model name in quotes.', $type),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function nonStringModels(): iterable
+    {
+        yield 'number' => [1, 'a number'];
+        yield 'boolean' => [true, 'a boolean'];
+        yield 'null' => [null, 'null'];
+        yield 'array' => [['opus'], 'an array'];
+        yield 'object' => [['name' => 'opus'], 'an object'];
+    }
+
     public function testValidLevelAndModelKeysLoad(): void
     {
         file_put_contents($this->path(), json_encode(['adapters' => ['claude-code' => ['levels' => ['E3' => 'max'], 'models' => ['S' => 'sonnet']]]], JSON_THROW_ON_ERROR));
@@ -89,7 +111,7 @@ final class PolicyLoaderTest extends TestCase
     }
 
     /**
-     * @param array<string, array<string, string>> $adapter
+     * @param array<string, array<string, mixed>> $adapter
      */
     private function expectInvalidConfig(array $adapter, string $message): void
     {

@@ -97,11 +97,62 @@ final readonly class Policy
             array_map('intval', (array) $data['intents']['weights']),
             array_map('intval', (array) $data['weights']),
             array_values(array_map(static fn (mixed $rule): Rule => Rule::fromArray((array) $rule), (array) $data['rules'])),
-            array_map(static fn (mixed $adapter): array => [
-                'levels' => array_map('strval', (array) (((array) $adapter)['levels'] ?? [])),
-                'models' => array_map('strval', (array) (((array) $adapter)['models'] ?? [])),
-            ], (array) $data['adapters']),
+            self::adaptersFromData((array) $data['adapters']),
         );
+    }
+
+    /**
+     * @param array<array-key, mixed> $adapters
+     * @return array<string, array{levels: array<string, string>, models: array<string, string>}>
+     */
+    private static function adaptersFromData(array $adapters): array
+    {
+        $result = [];
+
+        foreach ($adapters as $agent => $adapter) {
+            $adapter = (array) $adapter;
+            $result[(string) $agent] = [
+                'levels' => array_map('strval', (array) ($adapter['levels'] ?? [])),
+                'models' => self::modelNames((string) $agent, (array) ($adapter['models'] ?? [])),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<array-key, mixed> $models
+     * @return array<string, string>
+     */
+    private static function modelNames(string $agent, array $models): array
+    {
+        $names = [];
+
+        foreach ($models as $tier => $model) {
+            if (!is_string($model)) {
+                throw new \InvalidArgumentException(sprintf(
+                    'adapters.%s.models.%s is %s, expected a model name in quotes.',
+                    $agent,
+                    $tier,
+                    self::jsonType($model),
+                ));
+            }
+
+            $names[(string) $tier] = $model;
+        }
+
+        return $names;
+    }
+
+    private static function jsonType(mixed $value): string
+    {
+        return match (true) {
+            $value === null => 'null',
+            is_bool($value) => 'a boolean',
+            is_int($value), is_float($value) => 'a number',
+            is_array($value) && array_is_list($value) => 'an array',
+            default => 'an object',
+        };
     }
 
     /**
