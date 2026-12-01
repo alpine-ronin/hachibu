@@ -11,7 +11,7 @@ final class InMemoryRunLog implements RunLog
     /**
      * @param list<array<string, mixed>> $entries
      */
-    public function __construct(private array $entries = [])
+    public function __construct(private array $entries = [], private readonly int $badLines = 0)
     {
     }
 
@@ -29,5 +29,10 @@ final class InMemoryRunLog implements RunLog
     public function entries(): array
     {
         return $this->entries;
+    }
+
+    public function badLines(): int
+    {
+        return $this->badLines;
     }
 }

@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Console;
 use AlpineRonin\Hachibu\Application\BuildOutcomes;
 use AlpineRonin\Hachibu\Application\BuildReport;
 use AlpineRonin\Hachibu\Application\CalibrateThresholds;
+use AlpineRonin\Hachibu\Application\Diagnose;
 use AlpineRonin\Hachibu\Application\RateRun;
 use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Domain\Classifier;
@@ -20,6 +21,7 @@ use AlpineRonin\Hachibu\Infrastructure\Process\ProcRunner;
 final class Kernel
 {
     public const LOG_DIR = '.hachibu';
+    public const LOG_FILE = self::LOG_DIR . '/runs.jsonl';
 
     private ?Policy $policy = null;
     private ?GitRepoContext $repo = null;
@@ -61,7 +63,7 @@ final class Kernel
 
     public function log(): JsonlRunLog
     {
-        return $this->log ??= new JsonlRunLog($this->root() . '/' . self::LOG_DIR . '/runs.jsonl');
+        return $this->log ??= new JsonlRunLog($this->root() . '/' . self::LOG_FILE);
     }
 
     public function adapters(): AdapterRegistry
@@ -87,5 +89,12 @@ final class Kernel
     public function calibrateThresholds(): CalibrateThresholds
     {
         return new CalibrateThresholds(new BuildOutcomes($this->log()), $this->policy()->thresholds);
+    }
+
+    public function diagnose(): Diagnose
+    {
+        $agents = array_map(fn (string $name) => $this->adapters()->get($name), $this->adapters()->names());
+
+        return new Diagnose($this->policy(), $agents, $this->repo(), $this->log(), new BuildOutcomes($this->log()), self::LOG_FILE);
     }
 }

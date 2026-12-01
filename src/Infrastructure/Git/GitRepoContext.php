@@ -81,6 +81,11 @@ final class GitRepoContext implements RepoContext
         return $counts;
     }
 
+    public function isIgnored(string $path): bool
+    {
+        return $this->runner->capture(['git', 'check-ignore', '--quiet', '--', $path], $this->root())->isSuccessful();
+    }
+
     private function resolveRoot(): ?string
     {
         if ($this->resolved) {

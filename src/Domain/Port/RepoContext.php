@@ -20,4 +20,9 @@ interface RepoContext
      * @return array<string, int>
      */
     public function commitCounts(array $files, int $days): array;
+
+    /**
+     * @param string $path relative to the repository root
+     */
+    public function isIgnored(string $path): bool;
 }

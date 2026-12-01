@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 use AlpineRonin\Hachibu\Console\Application;
 use AlpineRonin\Hachibu\Console\Command\CalibrateCommand;
+use AlpineRonin\Hachibu\Console\Command\DoctorCommand;
 use AlpineRonin\Hachibu\Console\Command\ExplainCommand;
 use AlpineRonin\Hachibu\Console\Command\InitCommand;
 use AlpineRonin\Hachibu\Console\Command\RateCommand;
@@ -50,6 +51,7 @@ $application = new Application([
     new RateCommand($kernel),
     new CalibrateCommand($kernel),
     new InitCommand($kernel),
+    new DoctorCommand($kernel),
 ]);
 
 exit($application->run(array_slice($argv, 1)));
