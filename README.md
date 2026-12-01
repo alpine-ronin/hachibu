@@ -115,7 +115,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 - `test_command`: run after each agent session; its exit code is logged as `pass` or `fail`.
 - `default_agent` and the keys of `adapters`: an agent hachibu knows (`claude-code` today). An unknown name (e.g. `"claude"`) is refused with an error instead of being silently ignored.
 - `adapters.*.levels`: the agent's native effort per level, keyed `E1` to `E5` (exact case). An unknown key (e.g. `"E6"`, `"e3"`) or a value the agent does not know (e.g. `"hihg"`) is refused with an error instead of silently running at the agent's default.
-- `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. An unknown tier (e.g. `"XL"`) or an empty model name is refused with an error. Empty by default: hachibu only changes effort unless you opt in.
+- `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. An unknown tier (e.g. `"XL"`), an empty model name or a value that is not a string (e.g. `1`, `null`) is refused with an error. Empty by default: hachibu only changes effort unless you opt in.
 
 ## What is logged
 
