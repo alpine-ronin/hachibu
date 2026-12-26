@@ -191,4 +191,30 @@ final class ClassifierTest extends TestCase
 
         self::assertNull($recommendation->toArray()['plan_step']);
     }
+
+    public function testThePartsOfAKnownPathAreNotSymbols(): void
+    {
+        $files = ['src/Domain/Task.php', 'src/Domain/Level.php', 'tests/Domain/LevelTest.php', 'src/Billing/Invoice.php'];
+        $cases = [
+            'fix src/Domain/Task.php' => ['src/Domain/Task.php'],
+            'fix `src/Domain/Task.php` and `src/Domain/Level.php`' => ['src/Domain/Level.php', 'src/Domain/Task.php'],
+            'fix src/Domain/Task.php used by Billing' => ['src/Billing/Invoice.php', 'src/Domain/Task.php'],
+            'clean the src/Domain directory' => ['src/Domain/Level.php', 'src/Domain/Task.php'],
+        ];
+
+        foreach ($cases as $text => $expected) {
+            self::assertSame($expected, $this->classifier->recommend(new Task($text), new InMemoryRepo($files))->candidates, $text);
+        }
+    }
+
+    public function testThePartsOfAnUnknownPathAreStillSymbols(): void
+    {
+        $files = ['src/Domain/Task.php', 'src/Billing/Invoice.php'];
+
+        $newFile = $this->classifier->recommend(new Task('add src/Domain/Plan.php'), new InMemoryRepo($files));
+        $eitherOr = $this->classifier->recommend(new Task('check the Task/Invoice link'), new InMemoryRepo($files));
+
+        self::assertSame(['src/Domain/Task.php'], $newFile->candidates);
+        self::assertSame(['src/Billing/Invoice.php', 'src/Domain/Task.php'], $eitherOr->candidates);
+    }
 }
