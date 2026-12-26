@@ -55,6 +55,15 @@ Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to laun
 
 Two levels pulling one threshold in opposite directions, or a move that would leave a level narrower than 5 points, are skipped and reported. The default is a dry run; `--apply` rewrites only `thresholds` in `hachibu.json`, so the change is reviewed in git.
 
+## Working from a plan
+
+When the whole task is `next`, `go`, `continue` or `suivant`, hachibu scores the plan step it stands for: the first `## Step N: title` section of `PLAN.md` (repository root) whose `- Handoff` line is missing, empty, a `<placeholder>` or starts with "not started".
+
+- The intent comes from the title and the `- Goal:` line, the scope from the whole step. The handoff is left out.
+- The agent still receives your text unchanged.
+- `--step=N` scores that step instead, to resume or rerun it. If the number appears more than once, the last one wins.
+- With no plan or no open step, the text itself is scored, and the output says so.
+
 ## How it decides
 
 A deterministic score from 0 to 100, mapped to five neutral levels:
@@ -123,7 +132,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 
 ## What is logged
 
-One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, the thresholds it was scored under, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only.
+One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, the thresholds it was scored under, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only (for a plan step, the hash of the step without its handoff).
 
 Token totals include cache reads and writes, as reported by the agent.
 
@@ -131,8 +140,8 @@ Token totals include cache reads and writes, as reported by the agent.
 
 | Command | Purpose |
 | --- | --- |
-| `hachibu run [--agent] [--level] [--apply\|--shadow] [--print] [--no-test] [--dry-run] "task"` | score, launch, log |
-| `hachibu explain [--json] "task"` | show the decision without launching |
+| `hachibu run [--agent] [--level] [--step=N] [--apply\|--shadow] [--print] [--no-test] [--dry-run] "task"` | score, launch, log |
+| `hachibu explain [--step=N] [--json] "task"` | show the decision without launching |
 | `hachibu rate <run-id\|last> too-low\|ok\|too-high` | explicit feedback |
 | `hachibu report [--since=30d] [--json]` | usage and savings |
 | `hachibu calibrate [--dry-run\|--apply] [--json]` | propose threshold moves from outcomes; `--apply` writes them to `hachibu.json` |

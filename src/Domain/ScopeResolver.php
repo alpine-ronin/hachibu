@@ -17,7 +17,7 @@ final readonly class ScopeResolver
      */
     public function tokens(Task $task): array
     {
-        $text = $task->text;
+        $text = $task->scopeText();
         $tokens = [];
 
         if (preg_match_all('/`([^`]+)`/', $text, $matches) > 0) {

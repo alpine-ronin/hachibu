@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Tests\Domain;
 use AlpineRonin\Hachibu\Domain\Classifier;
 use AlpineRonin\Hachibu\Domain\Intent;
 use AlpineRonin\Hachibu\Domain\Level;
+use AlpineRonin\Hachibu\Domain\PlanStep;
 use AlpineRonin\Hachibu\Domain\Policy;
 use AlpineRonin\Hachibu\Domain\Signal;
 use AlpineRonin\Hachibu\Domain\Task;
@@ -164,5 +165,30 @@ final class ClassifierTest extends TestCase
     private function signalNames(array $signals): array
     {
         return array_map(static fn (Signal $signal): string => $signal->name, $signals);
+    }
+
+    public function testAPlanStepTakesItsIntentFromTitleAndGoalAndItsScopeFromTheBody(): void
+    {
+        $step = new PlanStep(
+            3,
+            'Refactor the billing',
+            'split the class',
+            "- Goal: split the class\n- Scope: `Invoice.php`, README.md documentation\n- Done when: tests pass, bug fixed",
+            true,
+        );
+
+        $recommendation = $this->classifier->recommend(new Task('next', $step), new InMemoryRepo(self::FILES));
+
+        self::assertSame(Intent::Refactor, $recommendation->intent);
+        self::assertSame(['README.md', 'src/Billing/Invoice.php'], $recommendation->candidates);
+        self::assertSame([], $recommendation->appliedRules);
+        self::assertSame(['number' => 3, 'title' => 'Refactor the billing'], $recommendation->toArray()['plan_step']);
+    }
+
+    public function testAnOrdinaryTaskHasNoPlanStep(): void
+    {
+        $recommendation = $this->classifier->recommend(new Task('fix rounding bug'), new InMemoryRepo(self::FILES));
+
+        self::assertNull($recommendation->toArray()['plan_step']);
     }
 }

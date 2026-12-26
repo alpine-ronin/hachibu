@@ -9,7 +9,6 @@ use AlpineRonin\Hachibu\Console\Input;
 use AlpineRonin\Hachibu\Console\Kernel;
 use AlpineRonin\Hachibu\Console\Output;
 use AlpineRonin\Hachibu\Console\RecommendationPrinter;
-use AlpineRonin\Hachibu\Domain\Task;
 
 final readonly class ExplainCommand implements Command
 {
@@ -30,11 +29,14 @@ final readonly class ExplainCommand implements Command
     public function usage(): string
     {
         return <<<'TXT'
-              hachibu explain [--agent=claude-code] [--json] "task"
+              hachibu explain [--agent=claude-code] [--step=N] [--json] "task"
 
             Options
               --agent   agent whose native level is shown (default: policy default_agent)
+              --step=N  score step N of PLAN.md instead of the task text
               --json    machine-readable output
+
+            "next", "go", "continue" or "suivant" alone is scored as the first open step of PLAN.md.
             TXT;
     }
 
@@ -43,12 +45,12 @@ final readonly class ExplainCommand implements Command
      */
     public function valueOptions(): array
     {
-        return ['agent'];
+        return ['agent', 'step'];
     }
 
     public function execute(Input $input, Output $output): int
     {
-        $task = new Task($input->joinedArguments());
+        $task = $this->kernel->resolveTask()->resolve($input->joinedArguments(), $input->option('step'));
         $agent = $this->kernel->adapters()->get($input->option('agent') ?? $this->kernel->policy()->defaultAgent);
         $recommendation = $this->kernel->classifier()->recommend($task, $this->kernel->repo());
 

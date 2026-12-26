@@ -9,6 +9,7 @@ use AlpineRonin\Hachibu\Application\BuildReport;
 use AlpineRonin\Hachibu\Application\CalibrateThresholds;
 use AlpineRonin\Hachibu\Application\Diagnose;
 use AlpineRonin\Hachibu\Application\RateRun;
+use AlpineRonin\Hachibu\Application\ResolveTask;
 use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Domain\Classifier;
 use AlpineRonin\Hachibu\Domain\Policy;
@@ -16,12 +17,14 @@ use AlpineRonin\Hachibu\Infrastructure\Agent\AdapterRegistry;
 use AlpineRonin\Hachibu\Infrastructure\Config\PolicyLoader;
 use AlpineRonin\Hachibu\Infrastructure\Git\GitRepoContext;
 use AlpineRonin\Hachibu\Infrastructure\Log\JsonlRunLog;
+use AlpineRonin\Hachibu\Infrastructure\Plan\MarkdownPlanReader;
 use AlpineRonin\Hachibu\Infrastructure\Process\ProcRunner;
 
 final class Kernel
 {
     public const LOG_DIR = '.hachibu';
     public const LOG_FILE = self::LOG_DIR . '/runs.jsonl';
+    public const PLAN_FILE = 'PLAN.md';
 
     private ?Policy $policy = null;
     private ?GitRepoContext $repo = null;
@@ -69,6 +72,11 @@ final class Kernel
     public function adapters(): AdapterRegistry
     {
         return $this->adapters ??= new AdapterRegistry($this->policy(), $this->runner);
+    }
+
+    public function resolveTask(): ResolveTask
+    {
+        return new ResolveTask(new MarkdownPlanReader($this->root() . '/' . self::PLAN_FILE));
     }
 
     public function runTask(): RunTask

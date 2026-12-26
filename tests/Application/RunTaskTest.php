@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace AlpineRonin\Hachibu\Tests\Application;
 
+use AlpineRonin\Hachibu\Application\Port\LaunchRequest;
 use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Domain\Classifier;
 use AlpineRonin\Hachibu\Domain\Level;
+use AlpineRonin\Hachibu\Domain\PlanStep;
 use AlpineRonin\Hachibu\Domain\Policy;
 use AlpineRonin\Hachibu\Domain\Task;
 use AlpineRonin\Hachibu\Domain\Usage;
@@ -91,6 +93,23 @@ final class RunTaskTest extends TestCase
         self::assertNull($first['escalates']);
         self::assertSame($first['id'], $second['escalates']);
         self::assertNull($third['escalates']);
+    }
+
+    public function testTwoPlanStepsRunAsNextAreTwoTasksAndTheAgentStillReceivesNext(): void
+    {
+        $agent = new FakeAgent();
+        $useCase = $this->useCase(Policy::fromArray(['mode' => 'apply']), new InMemoryRunLog());
+        $one = new Task('next', new PlanStep(1, 'Fix typo', '', 'in README.md', true));
+        $two = new Task('next', new PlanStep(2, 'Refactor', '', 'in OrderService', true));
+
+        $first = $useCase->execute($useCase->plan($one, $agent), $agent);
+        $second = $useCase->execute($useCase->plan($two, $agent, Level::E5), $agent);
+        $rerun = $useCase->execute($useCase->plan($one, $agent, Level::E5), $agent);
+
+        self::assertSame(['next', 'next', 'next'], array_map(static fn (LaunchRequest $launch): string => $launch->prompt, $agent->launches));
+        self::assertNotSame($first['task_hash'], $second['task_hash']);
+        self::assertNull($second['escalates']);
+        self::assertSame($first['id'], $rerun['escalates']);
     }
 
     private function useCase(Policy $policy, InMemoryRunLog $log, ?FakeRunner $runner = null): RunTask

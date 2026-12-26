@@ -19,7 +19,7 @@ final readonly class IntentDetector
      */
     public function detect(Task $task): array
     {
-        $text = $task->lowercase();
+        $text = mb_strtolower($task->intentText());
 
         if ($this->startsWithInterrogative($text) || $task->isQuestion()) {
             return ['intent' => Intent::Investigate, 'keyword' => 'question'];

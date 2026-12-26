@@ -11,7 +11,6 @@ use AlpineRonin\Hachibu\Console\Output;
 use AlpineRonin\Hachibu\Console\RecommendationPrinter;
 use AlpineRonin\Hachibu\Domain\Level;
 use AlpineRonin\Hachibu\Domain\Policy;
-use AlpineRonin\Hachibu\Domain\Task;
 
 final readonly class RunCommand implements Command
 {
@@ -39,11 +38,14 @@ final readonly class RunCommand implements Command
             Options
               --agent=NAME   agent to launch (default: policy default_agent)
               --level=E1..E5 force a level (logged as an override)
+              --step=N       score step N of PLAN.md; the agent still receives the task text
               --apply        apply the recommendation for this run, whatever the policy mode
               --shadow       log the recommendation but launch at the agent default
               --print        non-interactive run (passes --print to the agent)
               --no-test      skip the policy test_command after the run
               --dry-run      show what would be launched, then stop
+
+            "next", "go", "continue" or "suivant" alone is scored as the first open step of PLAN.md.
 
             Exit code: the agent's own exit code, 3 if the agent is not installed, 4 for an invalid policy.
             TXT;
@@ -54,12 +56,12 @@ final readonly class RunCommand implements Command
      */
     public function valueOptions(): array
     {
-        return ['agent', 'level'];
+        return ['agent', 'level', 'step'];
     }
 
     public function execute(Input $input, Output $output): int
     {
-        $task = new Task($input->joinedArguments());
+        $task = $this->kernel->resolveTask()->resolve($input->joinedArguments(), $input->option('step'));
         $policy = $this->kernel->policy();
         $agent = $this->kernel->adapters()->get($input->option('agent') ?? $policy->defaultAgent);
         $override = $input->option('level') !== null ? Level::fromName((string) $input->option('level')) : null;

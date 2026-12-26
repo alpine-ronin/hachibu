@@ -40,8 +40,11 @@ final readonly class Recommendation
      */
     public function toArray(): array
     {
+        $step = $this->task->step;
+
         return [
             'task_hash' => $this->task->hash(),
+            'plan_step' => $step === null ? null : ['number' => $step->number, 'title' => $step->title],
             'intent' => $this->intent->value,
             'score' => $this->score,
             'scored_level' => $this->scoredLevel->name,
