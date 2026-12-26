@@ -8,6 +8,8 @@ final readonly class IntentDetector
 {
     private const SUFFIXES = 's|es|ed|d|ing|ion|ions|er|ers|y|ies|e|ée|és|ées|ent|ons';
     private const START_ANCHOR = '^';
+    private const GAP = ' ... ';
+    private const GAP_PATTERN = '(?:[^\p{L}\p{N}.!?;\n]+[\p{L}\p{N}_]+){0,3}[^\p{L}\p{N}.!?;\n]+';
     private const INTERROGATIVES = ['why', 'how', 'what', 'where', 'when', 'which', 'pourquoi', 'comment', 'quoi', 'où', 'quand', 'quel', 'quelle'];
 
     public function __construct(private Policy $policy)
@@ -40,7 +42,7 @@ final readonly class IntentDetector
                     continue;
                 }
 
-                $word = $this->withoutAnchor($keyword);
+                $word = $this->rankedWord($keyword);
 
                 if ($best === null || $this->isBetterMatch($word, $intent, (string) $bestKeyword, $best)) {
                     $best = $intent;
@@ -68,9 +70,18 @@ final readonly class IntentDetector
     {
         $word = $this->withoutAnchor($keyword);
         $start = $word === $keyword ? '(?<![\p{L}\p{N}_])' : '^\s*';
-        $pattern = sprintf('/%s%s(?:%s)?(?![\p{L}\p{N}_])/u', $start, preg_quote($word, '/'), self::SUFFIXES);
+        $suffix = sprintf('(?:%s)?', self::SUFFIXES);
+        $parts = array_map(static fn (string $part): string => preg_quote($part, '/') . $suffix, explode(self::GAP, $word));
+        $pattern = sprintf('/%s%s(?![\p{L}\p{N}_])/u', $start, implode(self::GAP_PATTERN, $parts));
 
         return preg_match($pattern, $text) === 1;
+    }
+
+    private function rankedWord(string $keyword): string
+    {
+        $parts = explode(self::GAP, $this->withoutAnchor($keyword));
+
+        return $parts[array_key_last($parts)];
     }
 
     private function withoutAnchor(string $keyword): string
