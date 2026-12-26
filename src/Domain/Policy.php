@@ -181,7 +181,7 @@ final readonly class Policy
                     'unknown' => 0,
                 ],
                 'keywords' => [
-                    'docs' => ['typo', 'readme', 'docs', 'documentation', 'docblock', 'phpdoc', 'changelog', 'code comment', '^document', 'coquille', 'faute'],
+                    'docs' => ['^typo', 'fix ... typo', 'readme', 'docs', 'documentation', 'docblock', 'phpdoc', 'changelog', 'code comment', '^document', 'coquille', 'faute'],
                     'rename' => ['rename', 'renommer', 'renomme'],
                     'chore' => ['bump', 'format', 'lint', 'cleanup', 'clean up', 'update dependenc', 'update lib', 'upgrade lib', 'update librar', 'upgrade librar', 'nettoyer', 'nettoyage'],
                     'test' => ['test', 'coverage', 'couverture'],

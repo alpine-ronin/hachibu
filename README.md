@@ -86,7 +86,7 @@ Signals, all independent of language and framework:
 | Hot file | 8+ commits in the last 90 days | +10 |
 | Uncertainty | nothing in the task matches the repo, or no git repo | +10 |
 
-A keyword matches whole words plus common English and French endings. A keyword starting with `^` matches only at the start of the task: `"^document"` catches "Document the CLI" but not "fix the document upload".
+A keyword matches whole words plus common English and French endings. A keyword starting with `^` matches only at the start of the task: `"^document"` catches "Document the CLI" but not "fix the document upload". `" ... "` allows up to three words in between: `"fix ... typo"` catches "fix a small typo" but not "a typo in a key is ignored".
 
 Then **rules** apply floors and caps: by default, anything under `migrations/`, `auth/`, `security/` or `payment/` gets at least E4, and docs or rename tasks are capped at E2.
 

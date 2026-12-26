@@ -99,4 +99,25 @@ final class IntentDetectorTest extends TestCase
         self::assertSame(Intent::Unknown, $result['intent']);
         self::assertNull($result['keyword']);
     }
+
+    public function testATypoIsDocsWorkOnlyWhenFixingItIsTheTask(): void
+    {
+        $cases = [
+            'fix typo in TokenGuard' => Intent::Docs,
+            'Fixed a small typo in the menu' => Intent::Docs,
+            'fix(scripts): typo in install.sh' => Intent::Docs,
+            'Typo in the login title' => Intent::Docs,
+            'chore(hir): fix typo' => Intent::Docs,
+            'a typo in a key of the levels fails loudly at config load' => Intent::Unknown,
+            'fix the config loader. A typo is ignored' => Intent::Bugfix,
+            'fix the loader so that any key with a typo is refused' => Intent::Bugfix,
+            'refactor OrderService and fix the typo' => Intent::Refactor,
+        ];
+
+        foreach ($cases as $text => $expected) {
+            self::assertSame($expected, $this->detector->detect(new Task($text))['intent'], $text);
+        }
+
+        self::assertSame('typo', $this->detector->detect(new Task('fix a small typo'))['keyword']);
+    }
 }
