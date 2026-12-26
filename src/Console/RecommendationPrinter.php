@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Console;
 use AlpineRonin\Hachibu\Application\Port\AgentAdapter;
 use AlpineRonin\Hachibu\Domain\Recommendation;
 use AlpineRonin\Hachibu\Domain\Signal;
+use AlpineRonin\Hachibu\Domain\Task;
 
 final readonly class RecommendationPrinter
 {
@@ -27,6 +28,12 @@ final readonly class RecommendationPrinter
             $this->output->style('dim', sprintf('score %d · tier %s · %s', $recommendation->score, $recommendation->tier->value, $recommendation->level->describe())),
         ));
 
+        $source = $this->describeSource($recommendation->task);
+
+        if ($source !== null) {
+            $this->output->writeln('  ' . $this->output->style('dim', $source));
+        }
+
         $signals = $verbose ? $recommendation->signals : $recommendation->topSignals();
 
         foreach ($signals as $signal) {
@@ -46,6 +53,19 @@ final readonly class RecommendationPrinter
             $more = count($recommendation->candidates) - count($shown);
             $this->output->writeln('  ' . $this->output->style('dim', 'scope: ' . implode(', ', $shown) . ($more > 0 ? sprintf(' (+%d)', $more) : '')));
         }
+    }
+
+    private function describeSource(Task $task): ?string
+    {
+        if ($task->step !== null) {
+            return sprintf('plan step %d: %s', $task->step->number, $task->step->title);
+        }
+
+        if ($task->isContinueWord()) {
+            return sprintf('no open step found in PLAN.md, scored the text "%s" itself', $task->text);
+        }
+
+        return null;
     }
 
     private function formatSignal(Signal $signal): string
