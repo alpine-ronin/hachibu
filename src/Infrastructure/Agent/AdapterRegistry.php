@@ -22,10 +22,12 @@ final readonly class AdapterRegistry
     public function __construct(Policy $policy, CommandRunner $runner)
     {
         $claude = $policy->adapter(ClaudeCodeAdapter::NAME);
+        $codex = $policy->adapter(CodexAdapter::NAME);
 
         try {
             $this->adapters = [
                 ClaudeCodeAdapter::NAME => new ClaudeCodeAdapter($runner, ClaudeSessionUsageReader::fromEnvironment(), $claude['levels'], $claude['models']),
+                CodexAdapter::NAME => new CodexAdapter($runner, CodexSessionUsageReader::fromEnvironment(), $codex['levels'], $codex['models']),
             ];
         } catch (\InvalidArgumentException $exception) {
             throw self::invalidConfig($exception->getMessage(), $exception);

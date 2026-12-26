@@ -59,13 +59,13 @@ Two levels pulling one threshold in opposite directions, or a move that would le
 
 A deterministic score from 0 to 100, mapped to five neutral levels:
 
-| Level | Meaning | Claude Code |
-| --- | --- | --- |
-| E1 | mechanical, no design | `low` |
-| E2 | local change, clear spec | `medium` |
-| E3 | multi-file, some design | `high` |
-| E4 | cross-module or risky | `xhigh` |
-| E5 | open-ended or architectural | `max` |
+| Level | Meaning | Claude Code | Codex |
+| --- | --- | --- | --- |
+| E1 | mechanical, no design | `low` | `low` |
+| E2 | local change, clear spec | `medium` | `medium` |
+| E3 | multi-file, some design | `high` | `high` |
+| E4 | cross-module or risky | `xhigh` | `xhigh` |
+| E5 | open-ended or architectural | `max` | `max` |
 
 Signals, all independent of language and framework:
 
@@ -106,6 +106,10 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
         "claude-code": {
             "levels": { "E1": "low", "E2": "medium", "E3": "high", "E4": "xhigh", "E5": "max" },
             "models": {}
+        },
+        "codex": {
+            "levels": { "E1": "low", "E2": "medium", "E3": "high", "E4": "xhigh", "E5": "max" },
+            "models": {}
         }
     }
 }
@@ -113,7 +117,7 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 
 - `baseline_level`: the level your agent uses when hachibu does not set one. Shadow runs are counted at this level.
 - `test_command`: run after each agent session; its exit code is logged as `pass` or `fail`.
-- `default_agent` and the keys of `adapters`: an agent hachibu knows (`claude-code` today). An unknown name (e.g. `"claude"`) is refused with an error instead of being silently ignored.
+- `default_agent` and the keys of `adapters`: an agent hachibu knows (`claude-code` or `codex`). An unknown name (e.g. `"claude"`) is refused with an error instead of being silently ignored.
 - `adapters.*.levels`: the agent's native effort per level, keyed `E1` to `E5` (exact case). An unknown key (e.g. `"E6"`, `"e3"`) or a value the agent does not know (e.g. `"hihg"`) is refused with an error instead of silently running at the agent's default.
 - `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. An unknown tier (e.g. `"XL"`), an empty model name or a value that is not a string (e.g. `1`, `null`) is refused with an error. Empty by default: hachibu only changes effort unless you opt in.
 
@@ -139,7 +143,13 @@ Token totals include cache reads and writes, as reported by the agent.
 
 ## Agents
 
-Claude Code is the first adapter, used to validate the approach. The core is agent-agnostic: an adapter maps E1 to E5 to the agent's own knobs and reads its usage. Codex and Gemini CLI adapters are next.
+The core is agent-agnostic: an adapter maps E1 to E5 to the agent's own knobs and reads its usage. Claude Code and Codex are supported; a Gemini CLI adapter is next.
+
+Codex notes:
+
+- `--print` runs `codex exec`. Codex's own sandbox and approval settings apply.
+- Codex accepts any effort name, and the supported ones depend on the model: check the model you use if you change `levels`.
+- Codex cannot be given a session id, so hachibu looks for the session file created during the run. If two Codex sessions start in the same repository during a run, its tokens are logged as unmeasured rather than guessed.
 
 ## Roadmap
 
