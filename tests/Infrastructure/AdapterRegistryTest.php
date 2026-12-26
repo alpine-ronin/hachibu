@@ -8,6 +8,7 @@ use AlpineRonin\Hachibu\Domain\Level;
 use AlpineRonin\Hachibu\Domain\Policy;
 use AlpineRonin\Hachibu\Infrastructure\Agent\AdapterRegistry;
 use AlpineRonin\Hachibu\Infrastructure\Agent\ClaudeCodeAdapter;
+use AlpineRonin\Hachibu\Infrastructure\Agent\CodexAdapter;
 use AlpineRonin\Hachibu\Infrastructure\Config\PolicyLoader;
 use AlpineRonin\Hachibu\Tests\Fake\FakeRunner;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +51,7 @@ final class AdapterRegistryTest extends TestCase
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(4);
-        $this->expectExceptionMessage('Invalid hachibu.json: adapters has an unknown agent "claude", expected one of: claude-code.');
+        $this->expectExceptionMessage('Invalid hachibu.json: adapters has an unknown agent "claude", expected one of: claude-code, codex.');
 
         new AdapterRegistry($policy, new FakeRunner());
     }
@@ -62,7 +63,7 @@ final class AdapterRegistryTest extends TestCase
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(4);
-        $this->expectExceptionMessage('Invalid hachibu.json: default_agent is "claude", expected one of: claude-code.');
+        $this->expectExceptionMessage('Invalid hachibu.json: default_agent is "claude", expected one of: claude-code, codex.');
 
         new AdapterRegistry($policy, new FakeRunner());
     }
@@ -72,6 +73,7 @@ final class AdapterRegistryTest extends TestCase
         $registry = new AdapterRegistry(Policy::defaults(), new FakeRunner());
 
         self::assertSame('high', $registry->get(ClaudeCodeAdapter::NAME)->nativeLevel(Level::E3));
+        self::assertSame('max', $registry->get(CodexAdapter::NAME)->nativeLevel(Level::E5));
     }
 
     /**

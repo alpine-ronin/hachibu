@@ -209,6 +209,10 @@ final readonly class Policy
                     'levels' => ['E1' => 'low', 'E2' => 'medium', 'E3' => 'high', 'E4' => 'xhigh', 'E5' => 'max'],
                     'models' => [],
                 ],
+                'codex' => [
+                    'levels' => ['E1' => 'low', 'E2' => 'medium', 'E3' => 'high', 'E4' => 'xhigh', 'E5' => 'max'],
+                    'models' => [],
+                ],
             ],
         ];
     }
