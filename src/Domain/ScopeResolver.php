@@ -10,14 +10,15 @@ final readonly class ScopeResolver
 {
     private const MAX_CANDIDATES = 50;
     private const DIRECTORY_DEPTH = 3;
+    private const PATH_PATTERN = '#(?<![\w./-])(?:[\w.-]+/)+[\w.-]+#u';
+    private const PATH_PLACEHOLDER = '-';
     private const NON_CODE_EXTENSIONS = ['md', 'txt', 'rst', 'json', 'yml', 'yaml', 'lock', 'xml', 'toml', 'ini', 'csv', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'env', 'dist', 'neon'];
 
     /**
      * @return list<string>
      */
-    public function tokens(Task $task): array
+    private function tokens(string $text): array
     {
-        $text = $task->scopeText();
         $tokens = [];
 
         if (preg_match_all('/`([^`]+)`/', $text, $matches) > 0) {
@@ -27,7 +28,7 @@ final readonly class ScopeResolver
         }
 
         $patterns = [
-            '#(?<![\w./-])(?:[\w.-]+/)+[\w.-]+#u',
+            self::PATH_PATTERN,
             '#\b[\w-]+\.[a-zA-Z][a-zA-Z0-9]{0,4}\b#u',
             '#\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b#u',
             '#\b[A-Z][A-Z0-9_]{3,}\b#u',
@@ -64,13 +65,16 @@ final readonly class ScopeResolver
             return [];
         }
 
-        $tokens = $this->tokens($task);
+        $files = $repo->trackedFiles();
+        $text = $task->scopeText();
+        $paths = $this->knownPaths($text, $files);
+        $textWithoutPaths = str_replace($paths, self::PATH_PLACEHOLDER, $text);
+        $tokens = [...$paths, ...$this->tokens($textWithoutPaths)];
 
         if ($tokens === []) {
             return [];
         }
 
-        $files = $repo->trackedFiles();
         [$inName, $inDirectory] = $this->matches($tokens, $files);
         $ranked = array_unique([...$inName, ...$inDirectory]);
 
@@ -78,6 +82,28 @@ final readonly class ScopeResolver
         sort($candidates);
 
         return $candidates;
+    }
+
+    /**
+     * @param list<string> $files
+     * @return list<string> longest first, so that replacing one never cuts into a longer one
+     */
+    private function knownPaths(string $text, array $files): array
+    {
+        preg_match_all(self::PATH_PATTERN, $text, $matches);
+        $known = [];
+
+        foreach (array_unique($matches[0] ?? []) as $match) {
+            $path = rtrim($match, '.');
+
+            if ($this->matches([$path], $files) !== [[], []]) {
+                $known[] = $path;
+            }
+        }
+
+        usort($known, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        return $known;
     }
 
     /**
