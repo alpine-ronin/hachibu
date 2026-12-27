@@ -56,7 +56,7 @@ Claude Code, with `hachibu` on your PATH, typed at its prompt:
 /plugin install hachibu --marketplace alpine-ronin/hachibu
 ```
 
-Then use `claude` as usual: the status line shows the level of the current message. In `apply` mode it replaces the effort set with `/effort`. Subagents keep their own effort, and `models` is not used.
+Then use `claude` as usual: the line under the prompt shows the level of the current message (`hachibu: E3 high`), or says that there was nothing to score. In `apply` mode it replaces the effort set with `/effort`. Subagents keep their own effort, and `models` is not used.
 
 A message that names nothing in the repo ("yes, go on", "now add a test") never lowers the level of the task it follows. A first message with nothing to score leaves the agent's effort alone.
 

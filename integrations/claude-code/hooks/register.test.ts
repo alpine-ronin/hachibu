@@ -66,3 +66,32 @@ test('a missing hachibu does not stop the turn', async ($, on) => {
 
   expect(await $.turn.start({ turnId: 't1', text: 'hello' })).toEqual({ turnId: 't1' })
 })
+
+for (const { name, answer, shown } of [
+  { name: 'a scored message', answer: APPLY, shown: 'E1 low' },
+  { name: 'shadow mode', answer: { ...APPLY, mode: 'shadow', effort: null }, shown: 'E1 low (shadow)' },
+  {
+    name: 'a message with nothing to score',
+    answer: { mode: 'apply', level: null, native_effort: null, effort: null },
+    shown: 'nothing to score, effort unchanged',
+  },
+  {
+    name: 'a project without config',
+    answer: { mode: 'off', level: null, native_effort: null, effort: null },
+    shown: undefined,
+  },
+]) {
+  test(`the status line of ${name}`, async ($, on) => {
+    const statuses: unknown[] = []
+    on('process.run', () => ran(answer))
+    on('ui.status', (_, e) => {
+      statuses.push(e.text)
+      return { value: undefined }
+    })
+    on('turn.start', (_, e) => ({ turnId: e.turnId }))
+
+    await $.turn.start({ turnId: 't1', text: 'hello' })
+
+    expect(statuses).toEqual([shown])
+  })
+}

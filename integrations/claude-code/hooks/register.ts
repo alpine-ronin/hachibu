@@ -22,7 +22,7 @@ async function decide(
     })
 
     if (run.exitCode !== 0) {
-      $.ui.status(`hachibu: ${run.stderr.trim().slice(0, 100)}`)
+      $.ui.status(run.stderr.trim().slice(0, 100))
       return null
     }
 
@@ -31,19 +31,24 @@ async function decide(
 
     return decision
   } catch {
-    $.ui.status('hachibu: not available, effort unchanged')
+    $.ui.status('command not available, effort unchanged')
     return null
   }
 }
 
+// Claude Code puts the plugin's name before the text.
 function describe(decision: Decision): string | undefined {
-  if (decision.level === null) {
+  if (decision.mode === 'off') {
     return undefined
+  }
+
+  if (decision.level === null) {
+    return 'nothing to score, effort unchanged'
   }
 
   const suffix = decision.mode === 'shadow' ? ' (shadow)' : ''
 
-  return `hachibu ${decision.level} ${decision.native_effort ?? 'agent default'}${suffix}`
+  return `${decision.level} ${decision.native_effort ?? 'agent default'}${suffix}`
 }
 
 export const register: Register = on => {
