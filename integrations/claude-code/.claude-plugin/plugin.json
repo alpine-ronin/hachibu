@@ -1,0 +1,5 @@
+{
+    "name": "hachibu",
+    "version": "0.1.0",
+    "description": "Sets the reasoning effort of each message with hachibu, in projects that have a hachibu.json"
+}

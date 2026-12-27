@@ -1,0 +1,5 @@
+{
+    "name": "hachibu",
+    "owner": { "name": "alpine-ronin" },
+    "plugins": [{ "name": "hachibu", "source": "./integrations/claude-code" }]
+}

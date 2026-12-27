@@ -40,6 +40,46 @@ hachibu rate last ok                         # optional feedback: too-low | ok |
 hachibu report                               # tokens, pass rate, escalations, savings
 ```
 
+## Automatic mode
+
+Instead of typing `hachibu run`, let your agent ask hachibu at every message. A project takes part once it has a `hachibu.json`; its `mode` still decides whether the effort is only shown (`shadow`) or set (`apply`).
+
+| Agent | Automatic effort | How |
+| --- | --- | --- |
+| Claude Code | every message | the plugin below |
+| Codex | at launch only | `hachibu run --agent=codex "task"`: its hooks cannot change the effort |
+| Any other | every message, if its hooks can set the effort | call `hachibu decide` |
+
+Claude Code, with `hachibu` on your PATH, typed at its prompt:
+
+```
+/plugin install hachibu --marketplace alpine-ronin/hachibu
+```
+
+Then use `claude` as usual: the status line shows the level of the current message. In `apply` mode it replaces the effort set with `/effort`. Subagents keep their own effort, and `models` is not used.
+
+A message that names nothing in the repo ("yes, go on", "now add a test") never lowers the level of the task it follows. A first message with nothing to score leaves the agent's effort alone.
+
+Automatic runs are not logged yet: `report` and `calibrate` only see `hachibu run`.
+
+### Integrating another agent
+
+`hachibu decide` reads one JSON object on stdin and answers with another:
+
+```
+$ echo '{"prompt": "refactor OrderService", "agent": "claude-code", "previous_level": "E2"}' | hachibu decide
+{
+    "protocol": 1,
+    "mode": "apply",
+    "level": "E3",
+    "native_effort": "high",
+    "effort": "high",
+    "reason": "score 50, multi-file, some design"
+}
+```
+
+Set `effort` when it is not null, and send `level` back as `previous_level` with the next message of the session.
+
 ## Shadow first, then apply
 
 `hachibu init` starts in **shadow mode**: hachibu logs the level it *would* pick, while your agent runs at its usual default (`baseline_level`). After a week of normal work, `hachibu report` shows how many runs could have used a lower level.
@@ -142,6 +182,7 @@ Token totals include cache reads and writes, as reported by the agent.
 | --- | --- |
 | `hachibu run [--agent] [--level] [--step=N] [--apply\|--shadow] [--print] [--no-test] [--dry-run] "task"` | score, launch, log |
 | `hachibu explain [--step=N] [--json] "task"` | show the decision without launching |
+| `hachibu decide` | effort of one message, JSON in and out, for agent integrations |
 | `hachibu rate <run-id\|last> too-low\|ok\|too-high` | explicit feedback |
 | `hachibu report [--since=30d] [--json]` | usage and savings |
 | `hachibu calibrate [--dry-run\|--apply] [--json]` | propose threshold moves from outcomes; `--apply` writes them to `hachibu.json` |
@@ -173,4 +214,5 @@ Codex notes:
 ```bash
 composer install
 composer test
+claude plugin test integrations/claude-code
 ```
