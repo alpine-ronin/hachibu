@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 use AlpineRonin\Hachibu\Console\Application;
 use AlpineRonin\Hachibu\Console\Command\CalibrateCommand;
+use AlpineRonin\Hachibu\Console\Command\DecideCommand;
 use AlpineRonin\Hachibu\Console\Command\DoctorCommand;
 use AlpineRonin\Hachibu\Console\Command\ExplainCommand;
 use AlpineRonin\Hachibu\Console\Command\InitCommand;
@@ -47,6 +48,7 @@ $kernel = new Kernel((string) getcwd());
 $application = new Application([
     new RunCommand($kernel),
     new ExplainCommand($kernel),
+    new DecideCommand($kernel),
     new ReportCommand($kernel),
     new RateCommand($kernel),
     new CalibrateCommand($kernel),

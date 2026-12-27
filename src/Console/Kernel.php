@@ -7,6 +7,7 @@ namespace AlpineRonin\Hachibu\Console;
 use AlpineRonin\Hachibu\Application\BuildOutcomes;
 use AlpineRonin\Hachibu\Application\BuildReport;
 use AlpineRonin\Hachibu\Application\CalibrateThresholds;
+use AlpineRonin\Hachibu\Application\DecideEffort;
 use AlpineRonin\Hachibu\Application\Diagnose;
 use AlpineRonin\Hachibu\Application\RateRun;
 use AlpineRonin\Hachibu\Application\ResolveTask;
@@ -54,6 +55,11 @@ final class Kernel
         return $this->policy ??= $this->loader->load($this->root());
     }
 
+    public function isConfigured(): bool
+    {
+        return is_file($this->root() . '/' . PolicyLoader::FILENAME);
+    }
+
     public function loader(): PolicyLoader
     {
         return $this->loader;
@@ -77,6 +83,11 @@ final class Kernel
     public function resolveTask(): ResolveTask
     {
         return new ResolveTask(new MarkdownPlanReader($this->root() . '/' . self::PLAN_FILE));
+    }
+
+    public function decideEffort(): DecideEffort
+    {
+        return new DecideEffort($this->resolveTask(), $this->classifier(), $this->repo());
     }
 
     public function runTask(): RunTask
