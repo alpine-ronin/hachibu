@@ -1,8 +1,20 @@
 {
     "name": "alpine-ronin/hachibu",
     "description": "Spend your coding agent's tokens where they matter: picks the right reasoning effort per task and learns from outcomes.",
-    "type": "project",
+    "type": "library",
     "keywords": ["ai", "coding-agent", "tokens", "reasoning-effort", "cli"],
+    "homepage": "https://github.com/alpine-ronin/hachibu",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Houssem Eddine BENABDALLAH",
+            "email": "benabdallahhoussemedine@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/alpine-ronin/hachibu/issues",
+        "source": "https://github.com/alpine-ronin/hachibu"
+    },
     "require": {
         "php": ">=8.2",
         "ext-json": "*",
@@ -23,7 +35,8 @@
     },
     "bin": ["bin/hachibu"],
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "phar": "@php -d phar.readonly=0 tools/build-phar.php hachibu.phar"
     },
     "config": {
         "sort-packages": true
