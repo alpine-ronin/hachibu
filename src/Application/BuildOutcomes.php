@@ -30,25 +30,26 @@ final readonly class BuildOutcomes
      */
     public function build(): array
     {
-        return $this->buildFrom(static fn (array $run): bool => true);
+        return $this->buildFrom(static fn (array $run, bool $hasOutcome): bool => true);
     }
 
     /**
      * Only the runs whose level the given thresholds chose: shadow runs ran at the baseline, overridden runs at the
      * level the user forced, and runs scored under other thresholds (or logged before runs recorded them) would move
      * a threshold again for outcomes it already answered. Escalations still count from any later run, since
-     * escalating is usually an override.
+     * escalating is usually an override. A run without an outcome (no test result, no rating, not escalated) says
+     * nothing about its level, so it is left out too.
      *
      * @param list<int> $thresholds
      * @return list<Outcome>
      */
     public function buildFromAppliedRuns(array $thresholds): array
     {
-        return $this->buildFrom(static fn (array $run): bool => self::isAppliedUnder($run, $thresholds));
+        return $this->buildFrom(static fn (array $run, bool $hasOutcome): bool => $hasOutcome && self::isAppliedUnder($run, $thresholds));
     }
 
     /**
-     * @param \Closure(array<string, mixed>): bool $isCounted
+     * @param \Closure(array<string, mixed>, bool): bool $isCounted
      * @return list<Outcome>
      */
     private function buildFrom(\Closure $isCounted): array
@@ -57,7 +58,7 @@ final readonly class BuildOutcomes
         $ratings = [];
         $escalated = [];
 
-        foreach ($this->log->entries() as $entry) {
+        foreach (RunEntries::read($this->log) as $entry) {
             $type = $entry['type'] ?? null;
 
             if ($type === 'rating' && is_string($entry['run'] ?? null) && is_string($entry['rating'] ?? null)) {
@@ -73,12 +74,21 @@ final readonly class BuildOutcomes
                 $escalated[$entry['escalates']] = true;
             }
 
-            if ($isCounted($entry)) {
-                $runs[] = $entry;
+            $runs[] = $entry;
+        }
+
+        $counted = [];
+
+        foreach ($runs as $run) {
+            $isTested = in_array($run['tests'] ?? null, ['pass', 'fail'], true);
+            $hasOutcome = $isTested || isset($ratings[$run['id']]) || isset($escalated[$run['id']]);
+
+            if ($isCounted($run, $hasOutcome)) {
+                $counted[] = $run;
             }
         }
 
-        return $this->group($runs, $ratings, $escalated);
+        return $this->group($counted, $ratings, $escalated);
     }
 
     /**

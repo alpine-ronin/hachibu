@@ -60,25 +60,36 @@ Then use `claude` as usual: the line under the prompt shows the level of the cur
 
 A message that names nothing in the repo ("yes, go on", "now add a test") never lowers the level of the task it follows. A first message with nothing to score leaves the agent's effort alone.
 
-Automatic runs are not logged yet: `report` and `calibrate` only see `hachibu run`.
+Automatic runs are logged, so `report`, `rate` and `calibrate` see them. A run is a task with its follow-ups: the message that chose the level starts it, the next ones add their tokens to it. Messages before anything was scored are not logged.
+
+After a message that changed files (a commit counts), `test_command` runs in the background and the run keeps the last result. A result is dropped when files change while the tests run, so make git ignore what your tests write. As with any project hook, only open a project whose `hachibu.json` you trust. With `claude -p`, Claude Code waits 30 seconds at most for the tests before it exits.
+
+In a session started by `hachibu run`, the plugin does nothing: `run` already set the effort and logs it.
 
 ### Integrating another agent
 
 `hachibu decide` reads one JSON object on stdin and answers with another:
 
 ```
-$ echo '{"prompt": "refactor OrderService", "agent": "claude-code", "previous_level": "E2"}' | hachibu decide
+$ echo '{"prompt": "refactor OrderService", "agent": "claude-code", "previous_level": "E2", "session_id": "abc"}' | hachibu decide
 {
     "protocol": 1,
     "mode": "apply",
     "level": "E3",
     "native_effort": "high",
     "effort": "high",
+    "run": "r_t1a2b3c4d5",
     "reason": "score 50, multi-file, some design"
 }
 ```
 
 Set `effort` when it is not null, and send `level` back as `previous_level` with the next message of the session.
+
+To log the run, send a `session_id`, and send `run` back with the next message. Once the message is answered, if `run` is not null, call `hachibu record` in the background (it may run the tests). `usage` holds the tokens of this message only, and can be left out:
+
+```
+$ echo '{"run": "r_t1a2b3c4d5", "usage": {"input": 8, "output": 1084, "cache_read": 85648, "cache_creation": 17532}, "duration_s": 10}' | hachibu record
+```
 
 ## Shadow first, then apply
 
@@ -88,7 +99,7 @@ Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to laun
 
 ## Calibrate
 
-`hachibu calibrate` reads the apply-mode runs logged under the current thresholds (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level; so are runs scored under other thresholds or logged before runs recorded them, so calibrating twice on the same log moves nothing the second time) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
+`hachibu calibrate` reads the apply-mode runs logged under the current thresholds (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level; so are runs scored under other thresholds or logged before runs recorded them, so calibrating twice on the same log moves nothing the second time; so are runs with no test result, no rating and no escalation, which say nothing about their level) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
 
 - success rate of 90% or more (tests pass, or rated `ok`/`too-high`, and not escalated): the threshold under the level rises, so its easiest tasks drop one level;
 - failure rate (tests fail or rated `too-low`) or escalation rate over 30%: the threshold above the level drops, so its hardest tasks move up one level.
@@ -165,14 +176,14 @@ Then **rules** apply floors and caps: by default, anything under `migrations/`, 
 ```
 
 - `baseline_level`: the level your agent uses when hachibu does not set one. Shadow runs are counted at this level.
-- `test_command`: run after each agent session; its exit code is logged as `pass` or `fail`.
+- `test_command`: run after each `hachibu run`, and in automatic mode after each message that changed files; its exit code is logged as `pass` or `fail`.
 - `default_agent` and the keys of `adapters`: an agent hachibu knows (`claude-code` or `codex`). An unknown name (e.g. `"claude"`) is refused with an error instead of being silently ignored.
 - `adapters.*.levels`: the agent's native effort per level, keyed `E1` to `E5` (exact case). An unknown key (e.g. `"E6"`, `"e3"`) or a value the agent does not know (e.g. `"hihg"`) is refused with an error instead of silently running at the agent's default.
 - `adapters.*.models`: optional model per tier (`S`, `M`, `L`), e.g. `{"S": "sonnet"}`. An unknown tier (e.g. `"XL"`), an empty model name or a value that is not a string (e.g. `1`, `null`) is refused with an error. Empty by default: hachibu only changes effort unless you opt in.
 
 ## What is logged
 
-One JSON line per run in `.hachibu/runs.jsonl` (gitignored by `init`): level recommended and applied, score, the thresholds it was scored under, signals, agent exit code, duration, test result, and token usage read from the agent's own session file. The task text is stored as a hash only (for a plan step, the hash of the step without its handoff).
+JSON lines in `.hachibu/runs.jsonl` (gitignored by `init`), one per run, plus one per message and test result in automatic mode: level recommended and applied, score, the thresholds it was scored under, signals, agent exit code, duration, test result, and token usage read from the agent's own session file or sent by its integration. The task text is stored as a hash only (for a plan step, the hash of the step without its handoff).
 
 Token totals include cache reads and writes, as reported by the agent.
 
@@ -183,6 +194,7 @@ Token totals include cache reads and writes, as reported by the agent.
 | `hachibu run [--agent] [--level] [--step=N] [--apply\|--shadow] [--print] [--no-test] [--dry-run] "task"` | score, launch, log |
 | `hachibu explain [--step=N] [--json] "task"` | show the decision without launching |
 | `hachibu decide` | effort of one message, JSON in and out, for agent integrations |
+| `hachibu record` | log one answered message, JSON in and out, for agent integrations |
 | `hachibu rate <run-id\|last> too-low\|ok\|too-high` | explicit feedback |
 | `hachibu report [--since=30d] [--json]` | usage and savings |
 | `hachibu calibrate [--dry-run\|--apply] [--json]` | propose threshold moves from outcomes; `--apply` writes them to `hachibu.json` |

@@ -135,9 +135,9 @@ final readonly class Diagnose
         }
 
         if ($counts === []) {
-            return new Check('calibrate', CheckStatus::Ok, sprintf('no apply-mode runs under the current thresholds yet (%d per level needed).', BuildOutcomes::MIN_RUNS));
+            return new Check('calibrate', CheckStatus::Ok, sprintf('no tested or rated apply-mode runs under the current thresholds yet (%d per level needed).', BuildOutcomes::MIN_RUNS));
         }
 
-        return new Check('calibrate', CheckStatus::Ok, 'apply-mode runs under the current thresholds: ' . implode(', ', $counts));
+        return new Check('calibrate', CheckStatus::Ok, 'tested or rated apply-mode runs under the current thresholds: ' . implode(', ', $counts));
     }
 }

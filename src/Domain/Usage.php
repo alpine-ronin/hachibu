@@ -15,6 +15,45 @@ final readonly class Usage
     ) {
     }
 
+    public function plus(self $other): self
+    {
+        return new self(
+            $this->inputTokens + $other->inputTokens,
+            $this->outputTokens + $other->outputTokens,
+            $this->cacheReadTokens + $other->cacheReadTokens,
+            $this->cacheCreationTokens + $other->cacheCreationTokens,
+            $other->model ?? $this->model,
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed> $usage what toArray() returns; "total" is ignored
+     *
+     * @throws \InvalidArgumentException when a count is not a positive integer or the model is not a string
+     */
+    public static function fromArray(array $usage): self
+    {
+        $counts = [];
+
+        foreach (['input', 'output', 'cache_read', 'cache_creation'] as $key) {
+            $count = $usage[$key] ?? 0;
+
+            if (!is_int($count) || $count < 0) {
+                throw new \InvalidArgumentException(sprintf('"usage.%s" must be a positive integer.', $key));
+            }
+
+            $counts[] = $count;
+        }
+
+        $model = $usage['model'] ?? null;
+
+        if ($model !== null && !is_string($model)) {
+            throw new \InvalidArgumentException('"usage.model" must be a string.');
+        }
+
+        return new self(...$counts, model: $model);
+    }
+
     public function total(): int
     {
         return $this->inputTokens + $this->outputTokens + $this->cacheReadTokens + $this->cacheCreationTokens;

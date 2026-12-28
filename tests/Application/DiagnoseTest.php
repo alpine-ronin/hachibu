@@ -30,7 +30,7 @@ final class DiagnoseTest extends TestCase
             ['test_command', 'ok', 'make test'],
             ['git', 'ok', '.hachibu/ is ignored'],
             ['run log', 'ok', '0 runs'],
-            ['calibrate', 'ok', 'no apply-mode runs under the current thresholds yet (10 per level needed).'],
+            ['calibrate', 'ok', 'no tested or rated apply-mode runs under the current thresholds yet (10 per level needed).'],
         ], $this->rows($checks));
     }
 
@@ -117,7 +117,7 @@ final class DiagnoseTest extends TestCase
 
         $check = $this->find($this->diagnose(log: $log), 'calibrate');
 
-        self::assertSame('apply-mode runs under the current thresholds: E2 2/10, E3 1/10', $check->message);
+        self::assertSame('tested or rated apply-mode runs under the current thresholds: E2 2/10, E3 1/10', $check->message);
     }
 
     /**
@@ -172,6 +172,6 @@ final class DiagnoseTest extends TestCase
      */
     private function runEntry(string $id, string $level, string $mode, array $thresholds): array
     {
-        return ['type' => 'run', 'id' => $id, 'intent' => 'bugfix', 'effective' => $level, 'mode' => $mode, 'override' => false, 'thresholds' => $thresholds];
+        return ['type' => 'run', 'tests' => 'pass', 'id' => $id, 'intent' => 'bugfix', 'effective' => $level, 'mode' => $mode, 'override' => false, 'thresholds' => $thresholds];
     }
 }

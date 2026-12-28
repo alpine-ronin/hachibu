@@ -32,7 +32,7 @@ final readonly class DecideEffort
         $recommendation = $this->classifier->recommend($this->tasks->resolve($prompt), $this->repo);
 
         if ($this->namesItsTask($recommendation)) {
-            return new EffortDecision($recommendation->level, $this->scoredReason($recommendation));
+            return $this->scored($recommendation);
         }
 
         $isUnknown = $recommendation->intent === Intent::Unknown;
@@ -40,14 +40,14 @@ final readonly class DecideEffort
         if ($previous === null) {
             return $isUnknown
                 ? new EffortDecision(null, 'nothing to score in this message')
-                : new EffortDecision($recommendation->level, $this->scoredReason($recommendation));
+                : $this->scored($recommendation);
         }
 
         if ($isUnknown || $recommendation->task->isQuestion() || !$recommendation->level->isHigherThan($previous)) {
             return new EffortDecision($previous, 'follow-up, level kept');
         }
 
-        return new EffortDecision($recommendation->level, $this->scoredReason($recommendation));
+        return $this->scored($recommendation);
     }
 
     private function namesItsTask(Recommendation $recommendation): bool
@@ -55,8 +55,10 @@ final readonly class DecideEffort
         return $recommendation->task->step !== null || $recommendation->candidates !== [];
     }
 
-    private function scoredReason(Recommendation $recommendation): string
+    private function scored(Recommendation $recommendation): EffortDecision
     {
-        return sprintf('score %d, %s', $recommendation->score, $recommendation->level->describe());
+        $reason = sprintf('score %d, %s', $recommendation->score, $recommendation->level->describe());
+
+        return new EffortDecision($recommendation->level, $reason, $recommendation);
     }
 }

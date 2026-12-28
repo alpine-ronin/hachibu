@@ -33,6 +33,7 @@ final class RunTaskTest extends TestCase
 
         self::assertNull($agent->launches[0]->nativeLevel);
         self::assertNull($agent->launches[0]->nativeModel);
+        self::assertSame(['HACHIBU_RUN' => '1'], $agent->launches[0]->env);
         self::assertSame('shadow', $record['mode']);
         self::assertSame('E1', $record['recommended']);
         self::assertNull($record['applied']);

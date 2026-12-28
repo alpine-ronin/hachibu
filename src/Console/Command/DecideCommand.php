@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AlpineRonin\Hachibu\Console\Command;
 
+use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Console\Command;
 use AlpineRonin\Hachibu\Console\DecideRequest;
 use AlpineRonin\Hachibu\Console\Input;
@@ -42,12 +43,15 @@ final class DecideCommand implements Command
               prompt           the user's message
               agent            optional, agent whose native effort is returned (default: policy default_agent)
               previous_level   optional, "level" of the previous answer in the same session
+              session_id       optional, the agent's session; with it, the run is logged (finish it with hachibu record)
+              run              optional, "run" of the previous answer in the same session
 
             Output
-              mode             "apply", "shadow", or "off" when the project has no hachibu.json
+              mode             "apply", "shadow", or "off" without hachibu.json or in a session hachibu run started
               level            E1 to E5, to send back as previous_level; null when there is nothing to score
               native_effort    the level in the agent's own words, to display
               effort           the effort to set now; null means: leave the agent's effort alone
+              run              the logged run this message belongs to, for hachibu record; null when it is not logged
               reason           why, in a few words
             TXT;
     }
@@ -64,17 +68,13 @@ final class DecideCommand implements Command
     {
         $request = DecideRequest::fromJson((string) stream_get_contents($this->stdin));
 
-        if (!$this->kernel->isConfigured()) {
-            $output->json([
-                'protocol' => self::PROTOCOL,
-                'mode' => self::MODE_OFF,
-                'level' => null,
-                'native_effort' => null,
-                'effort' => null,
-                'reason' => 'no hachibu.json in this project',
-            ]);
+        // hachibu run already chose the effort of this session, and logs it.
+        if (getenv(RunTask::ENV_MARKER) !== false) {
+            return $this->off($output, 'effort already set by hachibu run');
+        }
 
-            return 0;
+        if (!$this->kernel->isConfigured()) {
+            return $this->off($output, 'no hachibu.json in this project');
         }
 
         $policy = $this->kernel->policy();
@@ -82,13 +82,37 @@ final class DecideCommand implements Command
         $decision = $this->kernel->decideEffort()->decide($request->prompt, $request->previousLevel);
         $nativeEffort = $decision->level === null ? null : $agent->nativeLevel($decision->level);
 
+        $run = $request->run;
+
+        if ($request->sessionId === null) {
+            $run = null;
+        } elseif ($decision->recommendation !== null) {
+            $run = $this->kernel->recordMessage()->start($decision->recommendation, $agent->name(), $nativeEffort, $request->sessionId);
+        }
+
         $output->json([
             'protocol' => self::PROTOCOL,
             'mode' => $policy->mode,
             'level' => $decision->level?->name,
             'native_effort' => $nativeEffort,
             'effort' => $policy->mode === Policy::MODE_APPLY ? $nativeEffort : null,
+            'run' => $run,
             'reason' => $decision->reason,
+        ]);
+
+        return 0;
+    }
+
+    private function off(Output $output, string $reason): int
+    {
+        $output->json([
+            'protocol' => self::PROTOCOL,
+            'mode' => self::MODE_OFF,
+            'level' => null,
+            'native_effort' => null,
+            'effort' => null,
+            'run' => null,
+            'reason' => $reason,
         ]);
 
         return 0;

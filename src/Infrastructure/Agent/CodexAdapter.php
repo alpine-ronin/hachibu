@@ -96,7 +96,7 @@ final readonly class CodexAdapter implements AgentAdapter
     public function launch(LaunchRequest $request): LaunchResult
     {
         $knownFiles = $this->usage->sessionFiles();
-        $exitCode = $this->runner->passthrough($this->command($request), $request->cwd);
+        $exitCode = $this->runner->passthrough($this->command($request), $request->cwd, $request->env);
         $source = $request->print ? CodexSessionUsageReader::SOURCE_EXEC : CodexSessionUsageReader::SOURCE_INTERACTIVE;
         $sessionId = $this->usage->findNewSession($knownFiles, $request->cwd, $source);
 

@@ -10,6 +10,7 @@ use AlpineRonin\Hachibu\Console\Command\DoctorCommand;
 use AlpineRonin\Hachibu\Console\Command\ExplainCommand;
 use AlpineRonin\Hachibu\Console\Command\InitCommand;
 use AlpineRonin\Hachibu\Console\Command\RateCommand;
+use AlpineRonin\Hachibu\Console\Command\RecordCommand;
 use AlpineRonin\Hachibu\Console\Command\ReportCommand;
 use AlpineRonin\Hachibu\Console\Command\RunCommand;
 use AlpineRonin\Hachibu\Console\Kernel;
@@ -49,6 +50,7 @@ $application = new Application([
     new RunCommand($kernel),
     new ExplainCommand($kernel),
     new DecideCommand($kernel),
+    new RecordCommand($kernel),
     new ReportCommand($kernel),
     new RateCommand($kernel),
     new CalibrateCommand($kernel),
