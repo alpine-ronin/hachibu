@@ -1,5 +1,6 @@
 {
     "name": "hachibu",
     "version": "0.2.0",
+    "license": "MIT",
     "description": "Sets the reasoning effort of each message with hachibu, in projects that have a hachibu.json"
 }

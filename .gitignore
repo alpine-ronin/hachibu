@@ -2,3 +2,4 @@
 /.phpunit.cache/
 /.hachibu/
 composer.lock.bak
+/hachibu.phar
