@@ -99,7 +99,7 @@ Switch to `"mode": "apply"` in `hachibu.json` (or use `--apply` per run) to laun
 
 ## Calibrate
 
-`hachibu calibrate` reads the apply-mode runs logged under the current thresholds (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level; so are runs scored under other thresholds or logged before runs recorded them, so calibrating twice on the same log moves nothing the second time) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
+`hachibu calibrate` reads the apply-mode runs logged under the current thresholds (shadow runs and `--level` overrides are left out, since the thresholds did not choose their level; so are runs scored under other thresholds or logged before runs recorded them, so calibrating twice on the same log moves nothing the second time; so are runs with no test result, no rating and no escalation, which say nothing about their level) and, for each level with 10+ runs, proposes moving one threshold by 5 points:
 
 - success rate of 90% or more (tests pass, or rated `ok`/`too-high`, and not escalated): the threshold under the level rises, so its easiest tasks drop one level;
 - failure rate (tests fail or rated `too-low`) or escalation rate over 30%: the threshold above the level drops, so its hardest tasks move up one level.

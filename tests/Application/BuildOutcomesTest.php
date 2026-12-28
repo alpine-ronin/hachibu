@@ -131,6 +131,21 @@ final class BuildOutcomesTest extends TestCase
         self::assertSame(['E2', 1, 0, 1], [$outcomes[0]->level->name, $outcomes[0]->runs, $outcomes[0]->successes, $outcomes[0]->escalations]);
     }
 
+    public function testAppliedRunsLeaveOutRunsWithoutAnOutcome(): void
+    {
+        $outcomes = (new BuildOutcomes(new InMemoryRunLog([
+            $this->runEntry('untested', 'docs', 'E1'),
+            $this->runEntry('tested', 'docs', 'E1', tests: 'pass'),
+            $this->runEntry('rated', 'docs', 'E1'),
+            $this->runEntry('escalated', 'docs', 'E1'),
+            [...$this->runEntry('rerun', 'docs', 'E3'), 'escalates' => 'escalated'],
+            $this->rating('rated', 'ok'),
+        ])))->buildFromAppliedRuns([20, 40, 60, 80]);
+
+        self::assertCount(1, $outcomes);
+        self::assertSame([3, 2, 1], [$outcomes[0]->runs, $outcomes[0]->successes, $outcomes[0]->escalations]);
+    }
+
     public function testAppliedRunsLeaveOutRunsScoredUnderOtherThresholdsOrNone(): void
     {
         $otherThresholds = $this->runEntry('r2', 'bugfix', 'E2', tests: 'pass');
