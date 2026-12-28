@@ -1,0 +1,40 @@
+name: Release
+
+# On a version tag: runs the tests, then publishes a GitHub release with the PHAR and its checksum.
+# 0.x versions and tags with a suffix (v1.0.0-rc.1) are marked as pre-releases.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          coverage: none
+      - run: composer phar
+      - name: The tag matches Application::VERSION
+        run: test "$(./hachibu.phar --version)" = "hachibu ${GITHUB_REF_NAME#v}"
+      - run: sha256sum hachibu.phar > hachibu.phar.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" hachibu.phar hachibu.phar.sha256 \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE"
