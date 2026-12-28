@@ -25,4 +25,11 @@ interface RepoContext
      * @param string $path relative to the repository root
      */
     public function isIgnored(string $path): bool;
+
+    /**
+     * Changes whenever a file git does not ignore changes, or HEAD moves.
+     *
+     * @return ?string null when it cannot be told, e.g. outside a repository
+     */
+    public function fingerprint(): ?string;
 }

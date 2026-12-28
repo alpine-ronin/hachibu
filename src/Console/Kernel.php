@@ -10,6 +10,7 @@ use AlpineRonin\Hachibu\Application\CalibrateThresholds;
 use AlpineRonin\Hachibu\Application\DecideEffort;
 use AlpineRonin\Hachibu\Application\Diagnose;
 use AlpineRonin\Hachibu\Application\RateRun;
+use AlpineRonin\Hachibu\Application\RecordMessage;
 use AlpineRonin\Hachibu\Application\ResolveTask;
 use AlpineRonin\Hachibu\Application\RunTask;
 use AlpineRonin\Hachibu\Domain\Classifier;
@@ -93,6 +94,11 @@ final class Kernel
     public function runTask(): RunTask
     {
         return new RunTask($this->policy(), $this->classifier(), $this->repo(), $this->log(), $this->runner);
+    }
+
+    public function recordMessage(): RecordMessage
+    {
+        return new RecordMessage($this->policy(), $this->repo(), $this->log(), $this->runner);
     }
 
     public function rateRun(): RateRun

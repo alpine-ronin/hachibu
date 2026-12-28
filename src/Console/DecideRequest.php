@@ -12,6 +12,8 @@ final readonly class DecideRequest
         public string $prompt,
         public ?string $agent,
         public ?Level $previousLevel,
+        public ?string $sessionId,
+        public ?string $run,
     ) {
     }
 
@@ -20,42 +22,21 @@ final readonly class DecideRequest
      */
     public static function fromJson(string $json): self
     {
-        try {
-            $data = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            throw new \InvalidArgumentException(sprintf('Expected a JSON object on stdin: %s.', $exception->getMessage()), previous: $exception);
-        }
-
-        if (!is_array($data)) {
-            throw new \InvalidArgumentException('Expected a JSON object on stdin.');
-        }
-
-        $prompt = self::optionalString($data, 'prompt');
+        $data = JsonRequest::decode($json);
+        $prompt = JsonRequest::optionalString($data, 'prompt');
 
         if ($prompt === null) {
             throw new \InvalidArgumentException('"prompt" is required.');
         }
 
-        $previousLevel = self::optionalString($data, 'previous_level');
+        $previousLevel = JsonRequest::optionalString($data, 'previous_level');
 
         return new self(
             $prompt,
-            self::optionalString($data, 'agent'),
+            JsonRequest::optionalString($data, 'agent'),
             $previousLevel === null ? null : Level::fromName($previousLevel),
+            JsonRequest::optionalString($data, 'session_id'),
+            JsonRequest::optionalString($data, 'run'),
         );
-    }
-
-    /**
-     * @param array<array-key, mixed> $data
-     */
-    private static function optionalString(array $data, string $key): ?string
-    {
-        $value = $data[$key] ?? null;
-
-        if ($value !== null && !is_string($value)) {
-            throw new \InvalidArgumentException(sprintf('"%s" must be a string.', $key));
-        }
-
-        return $value;
     }
 }

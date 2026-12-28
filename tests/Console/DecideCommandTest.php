@@ -23,6 +23,13 @@ final class DecideCommandTest extends TestCase
 
     protected function tearDown(): void
     {
+        putenv('HACHIBU_RUN');
+
+        if (is_file($this->root . '/.hachibu/runs.jsonl')) {
+            unlink($this->root . '/.hachibu/runs.jsonl');
+            rmdir($this->root . '/.hachibu');
+        }
+
         if (is_file($this->root . '/hachibu.json')) {
             unlink($this->root . '/hachibu.json');
         }
@@ -54,6 +61,33 @@ final class DecideCommandTest extends TestCase
         self::assertSame(['E4', 'high'], [$answer['level'], $answer['effort']]);
     }
 
+    public function testASessionLogsOneRunForATaskAndItsFollowUp(): void
+    {
+        $this->configure('{"mode": "apply"}');
+        $task = $this->decide('{"prompt": "migrate the database", "session_id": "s1"}');
+        $followUp = $this->decide(sprintf('{"prompt": "ok", "session_id": "s1", "previous_level": "E3", "run": "%s"}', $task['run']));
+
+        self::assertIsString($task['run']);
+        self::assertSame($task['run'], $followUp['run']);
+        self::assertCount(1, file($this->root . '/.hachibu/runs.jsonl') ?: []);
+    }
+
+    public function testWithoutASessionNothingIsLogged(): void
+    {
+        $this->configure('{"mode": "apply"}');
+
+        self::assertNull($this->decide('{"prompt": "migrate the database"}')['run']);
+        self::assertDirectoryDoesNotExist($this->root . '/.hachibu');
+    }
+
+    public function testASessionStartedByHachibuRunIsLeftAlone(): void
+    {
+        $this->configure('{"mode": "apply"}');
+        putenv('HACHIBU_RUN=1');
+
+        self::assertSame('off', $this->decide('{"prompt": "migrate the database", "session_id": "s1"}')['mode']);
+    }
+
     #[DataProvider('invalidRequests')]
     public function testAnInvalidRequestIsRefused(string $json, string $message): void
     {
@@ -81,7 +115,7 @@ final class DecideCommandTest extends TestCase
     }
 
     /**
-     * @return array{mode: string, level: ?string, native_effort: ?string, effort: ?string}
+     * @return array{mode: string, level: ?string, native_effort: ?string, effort: ?string, run: ?string}
      */
     private function decide(string $json): array
     {

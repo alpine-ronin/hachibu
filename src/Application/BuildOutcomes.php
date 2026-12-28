@@ -57,7 +57,7 @@ final readonly class BuildOutcomes
         $ratings = [];
         $escalated = [];
 
-        foreach ($this->log->entries() as $entry) {
+        foreach (RunEntries::read($this->log) as $entry) {
             $type = $entry['type'] ?? null;
 
             if ($type === 'rating' && is_string($entry['run'] ?? null) && is_string($entry['rating'] ?? null)) {

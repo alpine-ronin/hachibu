@@ -92,7 +92,7 @@ final readonly class ClaudeCodeAdapter implements AgentAdapter
     public function launch(LaunchRequest $request): LaunchResult
     {
         $sessionId = self::uuid();
-        $exitCode = $this->runner->passthrough($this->command($request, $sessionId), $request->cwd);
+        $exitCode = $this->runner->passthrough($this->command($request, $sessionId), $request->cwd, $request->env);
 
         return new LaunchResult($exitCode, $sessionId, $this->usage->read($sessionId));
     }

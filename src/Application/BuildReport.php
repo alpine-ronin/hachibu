@@ -26,7 +26,7 @@ final readonly class BuildReport
         $ratings = [];
         $escalated = [];
 
-        foreach ($this->log->entries() as $entry) {
+        foreach (RunEntries::read($this->log) as $entry) {
             $type = $entry['type'] ?? null;
 
             if ($type === 'rating') {

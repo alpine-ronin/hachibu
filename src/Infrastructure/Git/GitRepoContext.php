@@ -86,6 +86,33 @@ final class GitRepoContext implements RepoContext
         return $this->runner->capture(['git', 'check-ignore', '--quiet', '--', $path], $this->root())->isSuccessful();
     }
 
+    public function fingerprint(): ?string
+    {
+        if (!$this->isRepository()) {
+            return null;
+        }
+
+        $head = $this->runner->capture(['git', 'rev-parse', '--verify', '--quiet', 'HEAD'], $this->root());
+        $status = $this->runner->capture(
+            ['git', 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--', '.', ':(exclude).hachibu'],
+            $this->root(),
+        );
+
+        if (!$status->isSuccessful()) {
+            return null;
+        }
+
+        $state = [trim($head->stdout), $status->stdout];
+        clearstatcache();
+
+        foreach (array_filter(explode("\0", $status->stdout), static fn (string $record): bool => $record !== '') as $record) {
+            $path = $this->root() . '/' . substr($record, 3);
+            $state[] = is_file($path) ? filemtime($path) . ':' . filesize($path) . ':' . fileinode($path) : 'absent';
+        }
+
+        return substr(hash('sha256', implode("\0", $state)), 0, 12);
+    }
+
     private function resolveRoot(): ?string
     {
         if ($this->resolved) {
